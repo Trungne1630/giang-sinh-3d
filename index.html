@@ -326,9 +326,43 @@
 
         <!-- Khối trung tâm kính lỏng -->
         <div id="lock-card" class="relative z-10 w-full max-w-sm liquid-glass rounded-[28px] p-5 sm:p-6 my-auto flex flex-col items-center">
-            <!-- Avatar tròn kính -->
-            <div class="w-20 h-20 sm:w-24 sm:h-24 rounded-full p-1 bg-gradient-to-tr from-amber-300/60 via-white/40 to-rose-400/60 shadow-lg mb-3">
-                <img id="lock-avatar-img" src="" alt="Avatar" class="w-full h-full object-cover rounded-full bg-slate-900">
+            <!-- Avatar tròn kính + chỉnh sửa nhanh ảnh màn hình khóa -->
+            <div class="relative mb-3">
+                <div class="w-20 h-20 sm:w-24 sm:h-24 rounded-full p-1 bg-gradient-to-tr from-amber-300/60 via-white/40 to-rose-400/60 shadow-lg">
+                    <img id="lock-avatar-img" src="" onerror="this.src=DEFAULT_CONFIG.photos[0]" alt="Avatar" class="w-full h-full object-cover rounded-full bg-slate-900">
+                </div>
+                <button type="button" onclick="toggleLockAvatarEditor()" class="liquid-pill w-8 h-8 rounded-full flex items-center justify-center text-amber-200 border border-amber-300/45 shadow-md" title="Đổi ảnh màn hình khóa">
+                    <i class="fa-solid fa-camera text-xs"></i>
+                </button>
+            </div>
+
+            <!-- Popover chỉnh sửa nhanh ảnh màn hình khóa -->
+            <div id="lock-avatar-editor" class="hidden w-full rounded-2xl p-3 mb-3 bg-slate-950/65 border border-white/20 space-y-2 text-xs">
+                <div class="flex items-center justify-between">
+                    <span class="font-semibold text-amber-200 flex items-center gap-1.5">
+                        <i class="fa-solid fa-image text-[11px]"></i> Ảnh màn hình khóa
+                    </span>
+                    <button type="button" onclick="toggleLockAvatarEditor(false)" class="text-slate-300 hover:text-white">
+                        <i class="fa-solid fa-xmark text-xs"></i>
+                    </button>
+                </div>
+                <div class="grid grid-cols-2 gap-1.5">
+                    <label class="cursor-pointer py-1.5 px-2 rounded-xl bg-white/10 hover:bg-white/20 text-center text-[11px] font-medium text-amber-200 transition">
+                        <i class="fa-solid fa-upload mr-1"></i>Tải ảnh lên
+                        <input type="file" accept="image/*" class="hidden" onchange="handleLockAvatarFile(event)">
+                    </label>
+                    <button type="button" onclick="focusLockAvatarUrl()" class="py-1.5 px-2 rounded-xl bg-white/10 hover:bg-white/20 text-[11px] font-medium text-sky-200 transition">
+                        <i class="fa-solid fa-link mr-1"></i>Dán link URL
+                    </button>
+                </div>
+                <div class="flex gap-1.5">
+                    <input id="lock-avatar-url-input" type="url" placeholder="https://example.com/anh-khoa.jpg"
+                        onkeydown="if(event.key==='Enter'){applyLockAvatarUrl();}"
+                        class="flex-1 min-w-0 bg-slate-900/90 border border-white/15 rounded-xl px-2.5 py-1.5 text-[11px] text-white focus:outline-none focus:border-amber-300/65">
+                    <button type="button" onclick="applyLockAvatarUrl()" class="liquid-pill px-2.5 py-1.5 rounded-xl text-[11px] font-semibold text-amber-200 shrink-0">
+                        Áp dụng
+                    </button>
+                </div>
             </div>
 
             <h1 id="lock-title-text" class="font-cursive text-3xl sm:text-4xl text-amber-300 text-center leading-tight drop-shadow">
@@ -596,7 +630,10 @@
                                 <option value="0">1. Jingle Bells</option>
                                 <option value="1">2. We Wish You a Merry Christmas</option>
                                 <option value="2">3. Silent Night</option>
-                                <option value="3">4. Deck the Halls</option>
+                                <option value="3">4. Winter Love Waltz (Tình yêu)</option>
+                                <option value="4">5. Snowfall Serenade (Tình yêu)</option>
+                                <option value="5">6. Warm Candlelight Kiss (Tình yêu)</option>
+                                <option value="6">7. Deck the Halls</option>
                             </select>
                         </div>
                     </div>
@@ -863,7 +900,7 @@
                 const data = JSON.parse(jsonText);
                 if (!data || !data.p) return null;
 
-                const parsedTrack = Number.isInteger(data.ft) ? Math.max(0, Math.min(3, data.ft)) : 0;
+                const parsedTrack = Number.isInteger(data.ft) ? Math.max(0, Math.min(6, data.ft)) : 0;
                 const parsedVol = typeof data.mv === 'number' ? Math.max(0, Math.min(1, data.mv / 100)) : 0.65;
 
                 return {
@@ -909,7 +946,7 @@
                         hint: parsed.hint || DEFAULT_CONFIG.hint,
                         lockTitle: parsed.lockTitle || DEFAULT_CONFIG.lockTitle,
                         treePalette: TREE_PALETTES[parsed.treePalette] ? parsed.treePalette : DEFAULT_CONFIG.treePalette,
-                        favoriteTrack: typeof parsed.favoriteTrack === 'number' ? Math.max(0, Math.min(3, parsed.favoriteTrack)) : 0,
+                        favoriteTrack: typeof parsed.favoriteTrack === 'number' ? Math.max(0, Math.min(6, parsed.favoriteTrack)) : 0,
                         autoplayMusic: typeof parsed.autoplayMusic === 'boolean' ? parsed.autoplayMusic : true,
                         musicVolume: typeof parsed.musicVolume === 'number' ? Math.max(0, Math.min(1, parsed.musicVolume)) : 0.65,
                         gifts: Array.isArray(parsed.gifts) && parsed.gifts.length === 6
@@ -949,10 +986,114 @@
         }
 
         function refreshLockUI() {
-            document.getElementById('lock-avatar-img').src = config.photos[0];
+            const avatarEl = document.getElementById('lock-avatar-img');
+            if (avatarEl) avatarEl.src = config.photos[0];
+            const urlInput = document.getElementById('lock-avatar-url-input');
+            if (urlInput) {
+                urlInput.value = /^https?:\/\//i.test(config.photos[0] || '') ? config.photos[0] : '';
+            }
             document.getElementById('lock-title-text').textContent = config.lockTitle;
             document.getElementById('lock-hint-text').textContent = config.hint;
             document.getElementById('lock-customize-label').textContent = isFromShareUrl ? 'Tạo thiệp mới' : 'Tạo & Chia sẻ';
+        }
+
+        function persistConfigChanges(toastMsg = 'Đã cập nhật ảnh màn hình khóa!') {
+            config.photos[0] = config.photos[0] || DEFAULT_CONFIG.photos[0];
+            if (Array.isArray(draftPhotos) && draftPhotos.length > 0) {
+                draftPhotos[0] = config.photos[0];
+            }
+            isFromShareUrl = false;
+
+            const encoded = encodeShareConfig(config);
+            if (encoded) {
+                try {
+                    window.history.replaceState(null, '', `#card=${encoded}`);
+                } catch (e) {}
+            }
+
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(config));
+            } catch (e) {}
+
+            refreshLockUI();
+            if (document.getElementById('photo-editor-grid') && !document.getElementById('customize-modal').classList.contains('hidden')) {
+                renderPhotoEditorGrid();
+                syncShareLinkPreview();
+            }
+            if (toastMsg) showToast(toastMsg);
+        }
+
+        function toggleLockAvatarEditor(forceState) {
+            const panel = document.getElementById('lock-avatar-editor');
+            if (!panel) return;
+            const shouldShow = typeof forceState === 'boolean' ? forceState : panel.classList.contains('hidden');
+            panel.classList.toggle('hidden', !shouldShow);
+            if (shouldShow) {
+                const urlInput = document.getElementById('lock-avatar-url-input');
+                if (urlInput) {
+                    urlInput.value = /^https?:\/\//i.test(config.photos[0] || '') ? config.photos[0] : '';
+                }
+            }
+            playTone(580, 0.06, 'sine', 0.035);
+        }
+
+        function focusLockAvatarUrl() {
+            const panel = document.getElementById('lock-avatar-editor');
+            if (panel) panel.classList.remove('hidden');
+            const input = document.getElementById('lock-avatar-url-input');
+            if (input) {
+                input.focus();
+                input.select();
+            }
+        }
+
+        function applyLockAvatarUrl() {
+            const input = document.getElementById('lock-avatar-url-input');
+            const clean = (input && input.value ? input.value : '').trim();
+            if (!clean) {
+                showToast('Vui lòng dán đường dẫn ảnh trước nhé');
+                return;
+            }
+            if (!/^https?:\/\//i.test(clean)) {
+                showToast('Link ảnh cần bắt đầu bằng http:// hoặc https://');
+                return;
+            }
+            config.photos[0] = clean;
+            persistConfigChanges('Đã đổi ảnh màn hình khóa!');
+            toggleLockAvatarEditor(false);
+        }
+
+        function handleLockAvatarFile(event) {
+            const file = event.target.files && event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                const img = new Image();
+                img.onload = () => {
+                    const canvas = document.createElement('canvas');
+                    const maxSize = 220;
+                    let w = img.width;
+                    let h = img.height;
+                    if (w > h && w > maxSize) {
+                        h = Math.round((h * maxSize) / w);
+                        w = maxSize;
+                    } else if (h >= w && h > maxSize) {
+                        w = Math.round((w * maxSize) / h);
+                        h = maxSize;
+                    }
+                    canvas.width = w;
+                    canvas.height = h;
+                    const ctx = canvas.getContext('2d');
+                    ctx.drawImage(img, 0, 0, w, h);
+                    config.photos[0] = canvas.toDataURL('image/jpeg', 0.68);
+                    persistConfigChanges('Đã cập nhật ảnh màn hình khóa!');
+                    toggleLockAvatarEditor(false);
+                };
+                img.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+            event.target.value = '';
         }
 
         function updatePinDots() {
@@ -1101,6 +1242,63 @@
                     [523.25, 0.62, [261.63, 329.63], true], [523.25, 0.42, [261.63, 329.63], false], [392.00, 0.85, [196.00, 329.63], true],
                     [440.00, 0.62, [220.00, 349.23], true], [440.00, 0.42, [220.00, 349.23], false], [493.88, 0.45, [246.94, 349.23], false], [440.00, 0.25, [220.00, 349.23], false],
                     [392.00, 0.56, [196.00, 293.66], true], [440.00, 0.22, [220.00, 293.66], false], [392.00, 0.52, [196.00, 293.66], true], [329.63, 0.90, [164.81, 246.94], true]
+                ]
+            },
+            {
+                id: 'deck-the-halls',
+                title: 'Deck the Halls',
+                subtitle: 'Tươi sáng • Lễ hội',
+                tempoScale: 0.96,
+                notes: [
+                    [783.99, 0.36, [293.66, 392.00], true], [698.46, 0.18, [293.66, 392.00], false], [659.25, 0.28, [261.63, 329.63], true], [587.33, 0.28, [293.66, 392.00], false],
+                    [523.25, 0.28, [261.63, 329.63], true], [587.33, 0.28, [293.66, 392.00], false], [659.25, 0.28, [261.63, 329.63], false], [523.25, 0.28, [261.63, 329.63], false],
+                    [587.33, 0.22, [293.66, 392.00], true], [659.25, 0.22, [329.63, 440.00], false], [698.46, 0.22, [349.23, 440.00], false], [587.33, 0.22, [293.66, 392.00], false],
+                    [659.25, 0.36, [261.63, 329.63], true], [587.33, 0.18, [293.66, 392.00], false], [493.88, 0.55, [246.94, 392.00], true],
+                    [783.99, 0.36, [293.66, 392.00], true], [698.46, 0.18, [293.66, 392.00], false], [659.25, 0.28, [261.63, 329.63], true], [587.33, 0.28, [293.66, 392.00], false],
+                    [523.25, 0.28, [261.63, 329.63], true], [587.33, 0.28, [293.66, 392.00], false], [659.25, 0.28, [261.63, 329.63], false], [523.25, 0.28, [261.63, 329.63], false],
+                    [698.46, 0.22, [349.23, 440.00], true], [698.46, 0.22, [349.23, 440.00], false], [659.25, 0.28, [261.63, 329.63], true], [587.33, 0.28, [293.66, 392.00], false],
+                    [523.25, 0.75, [261.63, 329.63, 392.00], true]
+                ]
+            },
+            {
+                id: 'winter-love-waltz',
+                title: 'Winter Love Waltz',
+                subtitle: 'Tình yêu • Valse mùa đông',
+                tempoScale: 1.18,
+                notes: [
+                    [523.25, 0.42, [261.63, 329.63, 392.00], true], [659.25, 0.34, [261.63, 329.63], false], [783.99, 0.44, [261.63, 392.00], true],
+                    [698.46, 0.42, [349.23, 440.00, 523.25], true], [659.25, 0.34, [349.23, 440.00], false], [587.33, 0.44, [293.66, 392.00], true],
+                    [523.25, 0.42, [261.63, 329.63], true], [440.00, 0.34, [220.00, 349.23], false], [493.88, 0.44, [246.94, 392.00], true],
+                    [587.33, 0.42, [293.66, 392.00, 493.88], true], [659.25, 0.34, [261.63, 329.63], false], [523.25, 0.68, [261.63, 329.63, 392.00], true],
+                    [783.99, 0.42, [261.63, 392.00, 523.25], true], [880.00, 0.34, [349.23, 440.00, 523.25], true], [783.99, 0.44, [261.63, 392.00], true],
+                    [659.25, 0.42, [261.63, 329.63, 440.00], true], [587.33, 0.34, [293.66, 392.00], false], [659.25, 0.72, [261.63, 329.63, 392.00], true]
+                ]
+            },
+            {
+                id: 'snowfall-serenade',
+                title: 'Snowfall Serenade',
+                subtitle: 'Tình yêu • Dịu dàng cạnh nhau',
+                tempoScale: 1.22,
+                notes: [
+                    [392.00, 0.48, [196.00, 293.66, 392.00], true], [523.25, 0.48, [261.63, 329.63], true], [587.33, 0.48, [293.66, 392.00], false],
+                    [659.25, 0.68, [261.63, 329.63, 493.88], true], [587.33, 0.36, [293.66, 392.00], false],
+                    [523.25, 0.48, [261.63, 329.63, 440.00], true], [440.00, 0.48, [220.00, 349.23], true], [392.00, 0.48, [196.00, 293.66], false],
+                    [440.00, 0.76, [220.00, 349.23, 440.00], true],
+                    [587.33, 0.48, [293.66, 392.00], true], [659.25, 0.48, [329.63, 392.00, 493.88], true], [698.46, 0.48, [349.23, 440.00], false],
+                    [659.25, 0.48, [261.63, 329.63], true], [587.33, 0.48, [293.66, 392.00], false], [523.25, 0.82, [261.63, 329.63, 392.00], true]
+                ]
+            },
+            {
+                id: 'warm-candlelight-kiss',
+                title: 'Warm Candlelight Kiss',
+                subtitle: 'Tình yêu • Ánh nến mùa đông',
+                tempoScale: 1.24,
+                notes: [
+                    [659.25, 0.52, [261.63, 329.63, 493.88], true], [587.33, 0.38, [293.66, 392.00], false], [523.25, 0.52, [261.63, 329.63], true],
+                    [440.00, 0.52, [220.00, 349.23, 440.00], true], [493.88, 0.38, [246.94, 392.00], false], [523.25, 0.68, [261.63, 329.63], true],
+                    [587.33, 0.52, [293.66, 392.00, 493.88], true], [659.25, 0.38, [261.63, 329.63], true], [698.46, 0.52, [349.23, 440.00], false],
+                    [783.99, 0.56, [261.63, 392.00, 523.25], true], [659.25, 0.36, [261.63, 329.63], false], [587.33, 0.42, [293.66, 392.00], true],
+                    [523.25, 0.90, [261.63, 329.63, 392.00], true]
                 ]
             },
             {
@@ -1375,9 +1573,8 @@
         // ==================== 5. BONG BÓNG LỜI THOẠI NGƯỜI TUYẾT ====================
         const SNOWMAN_LINES = [
             'Chào bạn! Mình là Người Tuyết đây ⛄',
-            'Hãy bấm vào 6 hộp quà dưới gốc cây để đọc 6 lời chúc riêng nhé!',
-            'Bạn cũng có thể chạm vào các khung ảnh treo trên cây để xem rõ hơn.',
-            'Kéo chuột hoặc vuốt ngón tay để xoay ngắm cây thông 3D nhé ✨'
+            'Chạm vào 6 hộp quà bên dưới để mở 6 lời chúc riêng nhé!',
+            'Chúc bạn một mùa Giáng sinh thật ấm áp và an lành ✨'
         ];
         let snowmanIdx = 0;
         let snowmanTimer = null;
@@ -1385,6 +1582,7 @@
         function startSnowmanSequence() {
             hideSnowmanBubble();
             clearTimeout(snowmanTimer);
+            snowmanIdx = 0;
             snowmanTimer = setTimeout(() => {
                 showSnowmanLine(0);
             }, 900);
@@ -1394,19 +1592,42 @@
             const bubble = document.getElementById('snowman-bubble');
             const textEl = document.getElementById('snowman-bubble-text');
             if (!bubble || !textEl) return;
-            snowmanIdx = index % SNOWMAN_LINES.length;
+
+            clearTimeout(snowmanTimer);
+
+            if (index >= SNOWMAN_LINES.length) {
+                hideSnowmanBubble();
+                return;
+            }
+
+            snowmanIdx = index;
             textEl.textContent = SNOWMAN_LINES[snowmanIdx];
             bubble.classList.remove('bubble-hidden');
             bubble.classList.add('bubble-visible');
             updateFloatingPositions();
+
+            // Sau một khoảng đọc, tự động chuyển sang câu tiếp theo và tắt hẳn sau câu thứ 3
+            snowmanTimer = setTimeout(() => {
+                if (snowmanIdx + 1 < SNOWMAN_LINES.length) {
+                    showSnowmanLine(snowmanIdx + 1);
+                } else {
+                    hideSnowmanBubble();
+                }
+            }, 3400);
         }
 
         function cycleSnowmanMessage() {
-            showSnowmanLine(snowmanIdx + 1);
+            if (snowmanIdx + 1 < SNOWMAN_LINES.length) {
+                showSnowmanLine(snowmanIdx + 1);
+            } else {
+                hideSnowmanBubble();
+            }
             playTone(620, 0.08, 'sine', 0.04);
         }
 
         function hideSnowmanBubble() {
+            clearTimeout(snowmanTimer);
+            snowmanTimer = null;
             const bubble = document.getElementById('snowman-bubble');
             if (!bubble) return;
             bubble.classList.add('bubble-hidden');
@@ -2305,7 +2526,7 @@
                 hint: document.getElementById('input-hint').value.trim() || DEFAULT_CONFIG.hint,
                 lockTitle: document.getElementById('input-lock-title').value.trim() || DEFAULT_CONFIG.lockTitle,
                 treePalette: TREE_PALETTES[draftTreePalette] ? draftTreePalette : DEFAULT_CONFIG.treePalette,
-                favoriteTrack: Math.max(0, Math.min(3, favTrack)),
+                favoriteTrack: Math.max(0, Math.min(6, favTrack)),
                 autoplayMusic: autoPlay,
                 musicVolume: musicVolume,
                 gifts: draftGifts.map((g, idx) => ({
