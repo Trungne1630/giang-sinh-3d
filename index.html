@@ -3,953 +3,1427 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Merry Christmas 3D - Thiệp Giáng Sinh Tương Tác</title>
+    <title>Merry Christmas 3D — Liquid Glass</title>
+
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Three.js & OrbitControls -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+
+    <!-- LZ-String để nén cấu hình vào Link chia sẻ -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/lz-string/1.5.0/lz-string.min.js"></script>
+
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
     <!-- Google Fonts: Inter & Dancing Script -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@600;700&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    <!-- Three.js & OrbitControls -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
-    <!-- Font Awesome Icons -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 
     <style>
+        :root {
+            --glass-bg: rgba(18, 28, 48, 0.42);
+            --glass-bg-elevated: rgba(26, 40, 68, 0.56);
+            --glass-border: rgba(255, 255, 255, 0.22);
+            --glass-border-strong: rgba(255, 255, 255, 0.36);
+            --glass-highlight: rgba(255, 255, 255, 0.14);
+            --glass-shadow: 0 24px 64px rgba(2, 8, 23, 0.52), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+            --accent-gold: #fcd34d;
+            --accent-rose: #fb7185;
+            --accent-emerald: #34d399;
+        }
+
         * {
             box-sizing: border-box;
             -webkit-tap-highlight-color: transparent;
-            user-select: none;
         }
-        body, html {
+
+        html, body {
             margin: 0;
             padding: 0;
             width: 100%;
             height: 100%;
             overflow: hidden;
-            font-family: 'Inter', sans-serif;
-            background-color: #070b19;
-            color: #ffffff;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: radial-gradient(circle at 20% 15%, #183254 0%, #091326 48%, #040812 100%);
+            color: #f8fafc;
+            user-select: none;
         }
+
         .font-cursive {
             font-family: 'Dancing Script', cursive;
         }
 
-        /* Hiệu ứng rung lắc khi nhập sai mật khẩu */
-        @keyframes shake {
-            0%, 100% { transform: translateX(0); }
-            20%, 60% { transform: translateX(-10px); }
-            40%, 80% { transform: translateX(10px); }
-        }
-        .animate-shake {
-            animation: shake 0.4s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
-        }
-
-        /* Hiệu ứng tuyết rơi nền màn hình khóa */
-        #lock-snow-canvas {
+        /* Hiệu ứng ánh sáng nền Liquid Glass chuyển động nhẹ */
+        .liquid-orb {
             position: absolute;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
+            border-radius: 9999px;
+            filter: blur(70px);
             pointer-events: none;
-            z-index: 1;
+            opacity: 0.42;
+            animation: floatOrb 12s ease-in-out infinite alternate;
         }
 
-        /* Nút bấm số bàn phím */
-        .keypad-btn {
-            background: rgba(255, 255, 255, 0.08);
-            backdrop-filter: blur(12px);
-            -webkit-backdrop-filter: blur(12px);
-            border: 1px solid rgba(255, 255, 255, 0.15);
-            transition: all 0.15s ease;
-        }
-        .keypad-btn:active {
-            background: rgba(255, 255, 255, 0.28);
-            transform: scale(0.92);
+        .liquid-orb-1 {
+            width: 320px;
+            height: 320px;
+            top: -80px;
+            left: -60px;
+            background: radial-gradient(circle, rgba(251, 191, 36, 0.55), rgba(244, 63, 94, 0.15));
         }
 
-        /* Bong bóng thoại người tuyết */
-        .speech-bubble {
-            position: fixed;
-            z-index: 25;
-            background: rgba(255, 255, 255, 0.95);
-            color: #1e293b;
-            padding: 10px 14px;
-            border-radius: 16px;
-            font-size: 0.85rem;
-            font-weight: 500;
-            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.4);
-            max-width: 210px;
-            pointer-events: auto;
-            cursor: pointer;
-            transition: opacity 0.4s ease, transform 0.3s ease;
-            border: 2px solid #f87171;
+        .liquid-orb-2 {
+            width: 360px;
+            height: 360px;
+            bottom: -100px;
+            right: -70px;
+            background: radial-gradient(circle, rgba(56, 189, 248, 0.48), rgba(16, 185, 129, 0.16));
+            animation-delay: -5s;
         }
-        .speech-bubble::after {
-            content: '';
+
+        @keyframes floatOrb {
+            0% { transform: translate(0px, 0px) scale(1); }
+            100% { transform: translate(24px, -18px) scale(1.08); }
+        }
+
+        /* Bề mặt Liquid Glass cao cấp */
+        .liquid-glass {
+            background: linear-gradient(
+                145deg,
+                rgba(255, 255, 255, 0.13) 0%,
+                rgba(255, 255, 255, 0.04) 45%,
+                rgba(15, 23, 42, 0.46) 100%
+            );
+            backdrop-filter: blur(28px) saturate(180%);
+            -webkit-backdrop-filter: blur(28px) saturate(180%);
+            border: 1px solid var(--glass-border);
+            box-shadow: var(--glass-shadow);
+            position: relative;
+        }
+
+        /* Viền sáng khúc xạ phía trên bề mặt kính */
+        .liquid-glass::before {
+            content: "";
             position: absolute;
-            bottom: -8px;
-            left: 24px;
-            border-width: 8px 8px 0;
-            border-style: solid;
-            border-color: rgba(255, 255, 255, 0.95) transparent transparent;
-        }
-
-        /* Custom scrollbar cho modal */
-        ::-webkit-scrollbar {
-            width: 6px;
-        }
-        ::-webkit-scrollbar-track {
-            background: rgba(255, 255, 255, 0.05);
-            border-radius: 10px;
-        }
-        ::-webkit-scrollbar-thumb {
-            background: rgba(255, 255, 255, 0.25);
-            border-radius: 10px;
-        }
-
-        /* Hiệu ứng con trỏ gõ chữ */
-        .typing-cursor::after {
-            content: '|';
-            animation: blink 0.8s infinite;
-            color: #e11d48;
-        }
-        @keyframes blink {
-            0%, 100% { opacity: 1; }
-            50% { opacity: 0; }
-        }
-
-        /* Nhãn nổi trên từng hộp quà 3D */
-        .gift-label {
-            position: fixed;
-            z-index: 18;
-            transform: translate(-50%, -100%);
-            background: rgba(15, 23, 42, 0.78);
-            backdrop-filter: blur(6px);
-            -webkit-backdrop-filter: blur(6px);
-            border: 1px solid rgba(251, 191, 36, 0.45);
-            color: #fef3c7;
-            padding: 3px 9px;
-            border-radius: 999px;
-            font-size: 11px;
-            font-weight: 500;
-            white-space: nowrap;
-            pointer-events: auto;
-            cursor: pointer;
-            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
-            transition: transform 0.2s ease, background 0.2s ease, border-color 0.2s ease;
-        }
-        .gift-label:hover {
-            transform: translate(-50%, -115%) scale(1.06);
-            background: rgba(225, 29, 72, 0.9);
-            border-color: #ffffff;
-            color: #ffffff;
-        }
-        .gift-label.opened {
-            border-color: rgba(52, 211, 153, 0.7);
-            color: #a7f3d0;
-        }
-
-        /* Hiệu ứng pháo hoa / tim bay cho Hộp quà 6 */
-        #celebration-canvas {
-            position: fixed;
             inset: 0;
-            width: 100%;
-            height: 100%;
+            border-radius: inherit;
+            padding: 1px;
+            background: linear-gradient(
+                135deg,
+                rgba(255, 255, 255, 0.48),
+                rgba(255, 255, 255, 0.06) 45%,
+                rgba(252, 211, 77, 0.24) 100%
+            );
+            -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+            -webkit-mask-composite: xor;
+            mask-composite: exclude;
+            pointer-events: none;
+        }
+
+        .liquid-pill {
+            background: linear-gradient(145deg, rgba(255, 255, 255, 0.14), rgba(15, 23, 42, 0.42));
+            backdrop-filter: blur(22px) saturate(175%);
+            -webkit-backdrop-filter: blur(22px) saturate(175%);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            box-shadow: 0 10px 28px rgba(2, 8, 23, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+            transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), background 0.2s ease, border-color 0.2s ease;
+        }
+
+        .liquid-pill:hover {
+            background: linear-gradient(145deg, rgba(255, 255, 255, 0.22), rgba(30, 41, 59, 0.48));
+            border-color: rgba(255, 255, 255, 0.38);
+            transform: translateY(-1px);
+        }
+
+        .liquid-pill:active {
+            transform: scale(0.96);
+        }
+
+        /* Phím số màn hình khóa Liquid Glass */
+        .glass-key {
+            background: linear-gradient(160deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.04));
+            backdrop-filter: blur(18px) saturate(165%);
+            -webkit-backdrop-filter: blur(18px) saturate(165%);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            box-shadow: 0 8px 20px rgba(2, 8, 23, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+            transition: all 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        .glass-key:hover {
+            background: linear-gradient(160deg, rgba(255, 255, 255, 0.26), rgba(255, 255, 255, 0.08));
+            border-color: rgba(255, 255, 255, 0.42);
+            transform: translateY(-2px);
+        }
+
+        .glass-key:active {
+            transform: scale(0.93);
+            background: rgba(252, 211, 77, 0.24);
+            border-color: rgba(252, 211, 77, 0.65);
+        }
+
+        /* Ô chấm mật khẩu */
+        .pin-dot {
+            transition: all 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        .pin-dot.filled {
+            background: linear-gradient(135deg, #fde68a, #f59e0b);
+            border-color: #fef3c7;
+            transform: scale(1.2);
+            box-shadow: 0 0 14px rgba(251, 191, 36, 0.75);
+        }
+
+        /* Rung khi sai mật khẩu */
+        @keyframes shakeGlass {
+            0%, 100% { transform: translateX(0); }
+            20% { transform: translateX(-9px); }
+            40% { transform: translateX(9px); }
+            60% { transform: translateX(-6px); }
+            80% { transform: translateX(6px); }
+        }
+
+        .shake-anim {
+            animation: shakeGlass 0.38s ease-in-out;
+        }
+
+        /* Bong bóng lời thoại người tuyết */
+        #snowman-bubble {
+            transform-origin: bottom center;
+            transition: opacity 0.32s ease, transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        #snowman-bubble.bubble-hidden {
+            opacity: 0;
+            transform: translate(-50%, -85%) scale(0.86);
+            pointer-events: none;
+        }
+
+        #snowman-bubble.bubble-visible {
+            opacity: 1;
+            transform: translate(-50%, -100%) scale(1);
+            pointer-events: auto;
+        }
+
+        /* Nhãn nổi 6 hộp quà */
+        .gift-float-tag {
+            transform: translate(-50%, -100%);
+            transition: transform 0.2s ease, border-color 0.2s ease, background 0.2s ease;
+        }
+
+        .gift-float-tag:hover {
+            transform: translate(-50%, -106%) scale(1.04);
+            border-color: rgba(252, 211, 77, 0.75);
+        }
+
+        /* Tim / pháo hoa bay khi mở hộp quà cuối */
+        @keyframes riseCelebrate {
+            0% {
+                transform: translateY(0) scale(0.6) rotate(0deg);
+                opacity: 0;
+            }
+            15% {
+                opacity: 1;
+            }
+            100% {
+                transform: translateY(-115vh) scale(1.25) rotate(24deg);
+                opacity: 0;
+            }
+        }
+
+        .celebrate-item {
+            position: fixed;
+            bottom: -36px;
             pointer-events: none;
             z-index: 45;
+            animation: riseCelebrate linear forwards;
+        }
+
+        /* Thanh cuộn tinh tế bên trong modal kính */
+        .glass-scroll::-webkit-scrollbar {
+            width: 6px;
+        }
+        .glass-scroll::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.03);
+            border-radius: 999px;
+        }
+        .glass-scroll::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.18);
+            border-radius: 999px;
+        }
+        .glass-scroll::-webkit-scrollbar-thumb:hover {
+            background: rgba(255, 255, 255, 0.3);
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            touch-action: none;
+        }
+
+        /* Thanh trượt âm lượng Liquid Glass gọn gàng */
+        input[type="range"].glass-slider {
+            -webkit-appearance: none;
+            appearance: none;
+            height: 5px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.18);
+            outline: none;
+        }
+
+        input[type="range"].glass-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 14px;
+            height: 14px;
+            border-radius: 999px;
+            background: linear-gradient(135deg, #fde68a, #f59e0b);
+            border: 1px solid rgba(255, 255, 255, 0.8);
+            box-shadow: 0 0 10px rgba(251, 191, 36, 0.7);
+            cursor: pointer;
+        }
+
+        input[type="range"].glass-slider::-moz-range-thumb {
+            width: 14px;
+            height: 14px;
+            border-radius: 999px;
+            background: linear-gradient(135deg, #fde68a, #f59e0b);
+            border: 1px solid rgba(255, 255, 255, 0.8);
+            box-shadow: 0 0 10px rgba(251, 191, 36, 0.7);
+            cursor: pointer;
         }
     </style>
 </head>
 <body>
+    <!-- Quầng sáng Liquid Glass nền -->
+    <div class="liquid-orb liquid-orb-1"></div>
+    <div class="liquid-orb liquid-orb-2"></div>
 
-    <!-- ========================================== -->
-    <!-- 1. MÀN HÌNH KHÓA MẬT KHẨU (LOCK SCREEN)    -->
-    <!-- ========================================== -->
-    <div id="lock-screen" class="fixed inset-0 z-50 flex flex-col items-center justify-between py-6 px-4 bg-gradient-to-b from-[#070b19] via-[#111936] to-[#1a102e] transition-all duration-1000 ease-in-out">
-        <!-- Canvas tuyết rơi màn hình khóa -->
-        <canvas id="lock-snow-canvas"></canvas>
+    <!-- Toast thông báo Liquid Glass -->
+    <div id="toast-box" class="fixed top-5 left-1/2 -translate-x-1/2 z-[100] pointer-events-none opacity-0 -translate-y-3 transition-all duration-300">
+        <div class="liquid-pill px-4 py-2.5 rounded-full text-xs sm:text-sm font-medium text-amber-200 flex items-center gap-2 whitespace-nowrap">
+            <i class="fa-solid fa-sparkles text-amber-300"></i>
+            <span id="toast-message">Thông báo</span>
+        </div>
+    </div>
 
-        <!-- Thanh công cụ trên cùng -->
-        <div class="relative z-10 w-full max-w-md flex justify-between items-center">
-            <div class="flex items-center gap-2 text-xs text-amber-300/90 bg-white/5 px-3 py-1.5 rounded-full border border-white/10">
-                <i class="fa-solid fa-snowflake animate-spin" style="animation-duration: 8s;"></i>
-                <span>Merry Christmas</span>
+    <!-- ==================== 1. MÀN HÌNH KHÓA LIQUID GLASS ==================== -->
+    <section id="lock-screen" class="fixed inset-0 z-50 flex flex-col items-center justify-between px-4 py-5 sm:py-7 overflow-y-auto">
+        <!-- Thanh điều khiển trên -->
+        <div class="relative z-10 w-full max-w-md flex items-center justify-between gap-2">
+            <div class="liquid-pill px-3.5 py-1.5 rounded-full text-xs font-medium text-sky-200 flex items-center gap-2">
+                <i class="fa-regular fa-snowflake text-amber-300 animate-spin" style="animation-duration: 9s;"></i>
+                <span>Christmas Edition</span>
             </div>
-            <button onclick="openCustomizeModal()" class="flex items-center gap-1.5 text-xs font-medium bg-white/10 hover:bg-white/20 text-white px-3.5 py-1.5 rounded-full border border-white/15 transition shadow-lg">
-                <i class="fa-solid fa-wand-magic-sparkles text-amber-400"></i>
-                <span>Tùy chỉnh thiệp</span>
+            <button type="button" onclick="openCustomizeModal()" class="liquid-pill px-3.5 py-1.5 rounded-full text-xs font-semibold text-amber-200 flex items-center gap-1.5">
+                <i class="fa-solid fa-wand-magic-sparkles text-rose-300"></i>
+                <span id="lock-customize-label">Tạo & Chia sẻ</span>
             </button>
         </div>
 
-        <!-- Khu vực Ảnh đại diện & Tiêu đề -->
-        <div class="relative z-10 flex flex-col items-center text-center my-auto">
-            <div class="relative group mb-3">
-                <!-- Vòng sáng hào quang -->
-                <div class="absolute -inset-1.5 rounded-full bg-gradient-to-tr from-rose-500 via-amber-400 to-emerald-400 opacity-75 blur-sm animate-pulse"></div>
-                <div class="relative w-24 h-24 sm:w-28 sm:h-28 rounded-full overflow-hidden border-2 border-white/80 shadow-2xl bg-slate-800">
-                    <img id="lock-avatar-img" src="" alt="Avatar" class="w-full h-full object-cover">
-                </div>
-                <div class="absolute -bottom-1 -right-1 bg-rose-600 text-white w-7 h-7 rounded-full flex items-center justify-center text-xs shadow-md border border-white">
-                    <i class="fa-solid fa-heart"></i>
-                </div>
+        <!-- Khối trung tâm kính lỏng -->
+        <div id="lock-card" class="relative z-10 w-full max-w-sm liquid-glass rounded-[28px] p-5 sm:p-6 my-auto flex flex-col items-center">
+            <!-- Avatar tròn kính -->
+            <div class="w-20 h-20 sm:w-24 sm:h-24 rounded-full p-1 bg-gradient-to-tr from-amber-300/60 via-white/40 to-rose-400/60 shadow-lg mb-3">
+                <img id="lock-avatar-img" src="" alt="Avatar" class="w-full h-full object-cover rounded-full bg-slate-900">
             </div>
 
-            <h1 class="font-cursive text-3xl sm:text-4xl text-amber-300 drop-shadow-[0_2px_10px_rgba(251,191,36,0.4)]">
-                Quà Giáng Sinh Đặc Biệt
+            <h1 id="lock-title-text" class="font-cursive text-3xl sm:text-4xl text-amber-300 text-center leading-tight drop-shadow">
+                Quà Giáng Sinh
             </h1>
-            <p class="text-xs sm:text-sm text-slate-300 mt-1">Nhập mật mã để mở hộp quà bí mật</p>
+            <p class="text-xs text-slate-200/80 mt-1 text-center">Nhập mật mã để mở không gian 3D</p>
 
-            <!-- 4 Chấm tròn hiển thị mật mã -->
-            <div id="passcode-dots" class="flex items-center gap-4 my-4">
-                <div class="dot w-3.5 h-3.5 rounded-full border-2 border-white/50 transition-all duration-200"></div>
-                <div class="dot w-3.5 h-3.5 rounded-full border-2 border-white/50 transition-all duration-200"></div>
-                <div class="dot w-3.5 h-3.5 rounded-full border-2 border-white/50 transition-all duration-200"></div>
-                <div class="dot w-3.5 h-3.5 rounded-full border-2 border-white/50 transition-all duration-200"></div>
+            <!-- 4 chấm PIN -->
+            <div id="pin-dots" class="flex items-center justify-center gap-3.5 my-4">
+                <span class="pin-dot w-3.5 h-3.5 rounded-full border border-white/40 bg-white/10"></span>
+                <span class="pin-dot w-3.5 h-3.5 rounded-full border border-white/40 bg-white/10"></span>
+                <span class="pin-dot w-3.5 h-3.5 rounded-full border border-white/40 bg-white/10"></span>
+                <span class="pin-dot w-3.5 h-3.5 rounded-full border border-white/40 bg-white/10"></span>
             </div>
-            <p id="passcode-hint" class="text-[11px] text-amber-200/70 italic">Gợi ý: Ngày Giáng sinh 2512</p>
-        </div>
 
-        <!-- Bàn phím số 0-9 -->
-        <div class="relative z-10 w-full max-w-[270px] sm:max-w-[300px] mb-2">
-            <div class="grid grid-cols-3 gap-3 sm:gap-4 place-items-center">
-                <button onclick="pressKey('1')" class="keypad-btn w-16 h-16 sm:w-18 sm:h-18 rounded-full flex flex-col items-center justify-center text-xl font-semibold text-white shadow-lg">
-                    <span>1</span>
+            <!-- Gợi ý mật khẩu -->
+            <div class="min-h-[20px] mb-3 text-center">
+                <p id="lock-hint-text" class="hidden text-xs text-amber-200/95 bg-amber-400/15 border border-amber-300/25 px-3 py-1 rounded-full"></p>
+            </div>
+
+            <!-- Bàn phím số -->
+            <div class="grid grid-cols-3 gap-2.5 sm:gap-3 w-full max-w-[252px]">
+                <button type="button" onclick="pressDigit('1')" class="glass-key h-12 sm:h-13 rounded-2xl text-lg font-semibold text-white">1</button>
+                <button type="button" onclick="pressDigit('2')" class="glass-key h-12 sm:h-13 rounded-2xl text-lg font-semibold text-white">2</button>
+                <button type="button" onclick="pressDigit('3')" class="glass-key h-12 sm:h-13 rounded-2xl text-lg font-semibold text-white">3</button>
+                <button type="button" onclick="pressDigit('4')" class="glass-key h-12 sm:h-13 rounded-2xl text-lg font-semibold text-white">4</button>
+                <button type="button" onclick="pressDigit('5')" class="glass-key h-12 sm:h-13 rounded-2xl text-lg font-semibold text-white">5</button>
+                <button type="button" onclick="pressDigit('6')" class="glass-key h-12 sm:h-13 rounded-2xl text-lg font-semibold text-white">6</button>
+                <button type="button" onclick="pressDigit('7')" class="glass-key h-12 sm:h-13 rounded-2xl text-lg font-semibold text-white">7</button>
+                <button type="button" onclick="pressDigit('8')" class="glass-key h-12 sm:h-13 rounded-2xl text-lg font-semibold text-white">8</button>
+                <button type="button" onclick="pressDigit('9')" class="glass-key h-12 sm:h-13 rounded-2xl text-lg font-semibold text-white">9</button>
+                <button type="button" onclick="toggleHint()" class="glass-key h-12 sm:h-13 rounded-2xl text-xs font-medium text-amber-200 flex items-center justify-center gap-1" title="Xem gợi ý">
+                    <i class="fa-regular fa-lightbulb"></i>
+                    <span>Gợi ý</span>
                 </button>
-                <button onclick="pressKey('2')" class="keypad-btn w-16 h-16 sm:w-18 sm:h-18 rounded-full flex flex-col items-center justify-center text-xl font-semibold text-white shadow-lg">
-                    <span>2</span>
-                    <span class="text-[9px] tracking-widest text-slate-400 font-normal">ABC</span>
-                </button>
-                <button onclick="pressKey('3')" class="keypad-btn w-16 h-16 sm:w-18 sm:h-18 rounded-full flex flex-col items-center justify-center text-xl font-semibold text-white shadow-lg">
-                    <span>3</span>
-                    <span class="text-[9px] tracking-widest text-slate-400 font-normal">DEF</span>
-                </button>
-                <button onclick="pressKey('4')" class="keypad-btn w-16 h-16 sm:w-18 sm:h-18 rounded-full flex flex-col items-center justify-center text-xl font-semibold text-white shadow-lg">
-                    <span>4</span>
-                    <span class="text-[9px] tracking-widest text-slate-400 font-normal">GHI</span>
-                </button>
-                <button onclick="pressKey('5')" class="keypad-btn w-16 h-16 sm:w-18 sm:h-18 rounded-full flex flex-col items-center justify-center text-xl font-semibold text-white shadow-lg">
-                    <span>5</span>
-                    <span class="text-[9px] tracking-widest text-slate-400 font-normal">JKL</span>
-                </button>
-                <button onclick="pressKey('6')" class="keypad-btn w-16 h-16 sm:w-18 sm:h-18 rounded-full flex flex-col items-center justify-center text-xl font-semibold text-white shadow-lg">
-                    <span>6</span>
-                    <span class="text-[9px] tracking-widest text-slate-400 font-normal">MNO</span>
-                </button>
-                <button onclick="pressKey('7')" class="keypad-btn w-16 h-16 sm:w-18 sm:h-18 rounded-full flex flex-col items-center justify-center text-xl font-semibold text-white shadow-lg">
-                    <span>7</span>
-                    <span class="text-[9px] tracking-widest text-slate-400 font-normal">PQRS</span>
-                </button>
-                <button onclick="pressKey('8')" class="keypad-btn w-16 h-16 sm:w-18 sm:h-18 rounded-full flex flex-col items-center justify-center text-xl font-semibold text-white shadow-lg">
-                    <span>8</span>
-                    <span class="text-[9px] tracking-widest text-slate-400 font-normal">TUV</span>
-                </button>
-                <button onclick="pressKey('9')" class="keypad-btn w-16 h-16 sm:w-18 sm:h-18 rounded-full flex flex-col items-center justify-center text-xl font-semibold text-white shadow-lg">
-                    <span>9</span>
-                    <span class="text-[9px] tracking-widest text-slate-400 font-normal">WXYZ</span>
-                </button>
-                <!-- Nút trống / Gợi ý -->
-                <button onclick="autoFillHint()" class="w-16 h-16 rounded-full flex items-center justify-center text-xs text-amber-300/80 hover:text-amber-300 transition">
-                    Gợi ý
-                </button>
-                <button onclick="pressKey('0')" class="keypad-btn w-16 h-16 sm:w-18 sm:h-18 rounded-full flex flex-col items-center justify-center text-xl font-semibold text-white shadow-lg">
-                    <span>0</span>
-                </button>
-                <!-- Nút Xóa -->
-                <button onclick="deleteKey()" class="w-16 h-16 rounded-full flex items-center justify-center text-lg text-slate-300 hover:text-white active:scale-90 transition">
+                <button type="button" onclick="pressDigit('0')" class="glass-key h-12 sm:h-13 rounded-2xl text-lg font-semibold text-white">0</button>
+                <button type="button" onclick="deleteDigit()" class="glass-key h-12 sm:h-13 rounded-2xl text-sm text-rose-200 flex items-center justify-center" title="Xóa số">
                     <i class="fa-solid fa-delete-left"></i>
                 </button>
             </div>
         </div>
-    </div>
 
-    <!-- ========================================== -->
-    <!-- 2. CẢNH 3D CÂY THÔNG NOEL TƯƠNG TÁC        -->
-    <!-- ========================================== -->
-    <div id="scene-container" class="fixed inset-0 w-full h-full z-10 hidden opacity-0 transition-opacity duration-1000">
-        <!-- Three.js Canvas sẽ được gắn vào đây -->
-    </div>
+        <!-- Chân trang nhỏ gọn -->
+        <p class="relative z-10 text-[11px] text-slate-300/70 text-center">
+            Kéo xoay 3D • Chạm ảnh treo cây hoặc 6 hộp quà bên dưới
+        </p>
+    </section>
 
-    <!-- Giao diện điều khiển nổi trên cảnh 3D (HUD) -->
-    <div id="scene-hud" class="fixed inset-0 z-20 pointer-events-none hidden flex-col justify-between p-4">
-        <!-- Header HUD -->
-        <div class="flex justify-between items-start">
-            <div class="pointer-events-auto bg-slate-900/60 backdrop-blur-md border border-white/15 px-4 py-2 rounded-2xl shadow-lg">
-                <h2 class="font-cursive text-2xl sm:text-3xl text-amber-300 leading-none">Merry Christmas</h2>
-                <p class="text-[11px] text-slate-300 mt-0.5">Chạm vào ảnh hoặc hộp quà dưới cây thông ✨</p>
-            </div>
+    <!-- ==================== 2. KHÔNG GIAN 3D TƯƠNG TÁC ==================== -->
+    <main id="scene-wrapper" class="fixed inset-0 z-10 hidden">
+        <div id="canvas-container" class="w-full h-full"></div>
 
-            <div class="flex items-center gap-2 pointer-events-auto">
-                <!-- Nút bật/tắt nhạc Jingle Bells -->
-                <button id="music-toggle-btn" onclick="toggleMusic()" class="w-10 h-10 rounded-full bg-slate-900/70 backdrop-blur-md border border-white/20 flex items-center justify-center text-amber-300 hover:bg-slate-800 transition shadow-lg" title="Bật/Tắt nhạc Giáng sinh">
-                    <i id="music-icon" class="fa-solid fa-volume-xmark"></i>
-                </button>
-                <!-- Nút mở bảng tùy chỉnh -->
-                <button onclick="openCustomizeModal()" class="w-10 h-10 rounded-full bg-slate-900/70 backdrop-blur-md border border-white/20 flex items-center justify-center text-white hover:bg-slate-800 transition shadow-lg" title="Tùy chỉnh thiệp">
-                    <i class="fa-solid fa-sliders"></i>
-                </button>
-                <!-- Nút khóa lại -->
-                <button onclick="lockScreenAgain()" class="w-10 h-10 rounded-full bg-slate-900/70 backdrop-blur-md border border-white/20 flex items-center justify-center text-rose-400 hover:bg-slate-800 transition shadow-lg" title="Khóa màn hình">
-                    <i class="fa-solid fa-lock"></i>
+        <!-- Nhãn nổi 6 hộp quà -->
+        <div id="gift-labels-layer" class="fixed inset-0 pointer-events-none z-20 overflow-hidden"></div>
+
+        <!-- Bong bóng thoại của người tuyết -->
+        <div id="snowman-bubble" class="fixed z-30 max-w-[235px] sm:max-w-[265px] liquid-glass rounded-2xl px-3.5 py-2.5 bubble-hidden">
+            <div class="flex items-center justify-between gap-2 mb-1">
+                <span class="text-[10px] font-semibold uppercase tracking-wider text-sky-300 flex items-center gap-1">
+                    <i class="fa-solid fa-snowman"></i> Người Tuyết
+                </span>
+                <button type="button" onclick="cycleSnowmanMessage()" class="text-[10px] text-amber-200 hover:text-amber-300">
+                    Tiếp <i class="fa-solid fa-chevron-right"></i>
                 </button>
             </div>
+            <p id="snowman-bubble-text" class="text-xs text-slate-100 leading-relaxed"></p>
         </div>
 
-        <!-- Bong bóng thoại của Người Tuyết -->
-        <div id="snowman-bubble" onclick="dismissSnowmanBubble()" class="speech-bubble hidden" style="bottom: 140px; left: 20px;">
-            <div class="flex items-start gap-2">
-                <span class="text-base">⛄</span>
-                <p id="snowman-text" class="leading-snug">Chào bạn! Giáng sinh an lành nhé 🎄</p>
-            </div>
-        </div>
-
-        <!-- Footer HUD hướng dẫn nhanh -->
-        <div class="flex justify-center">
-            <div class="pointer-events-auto bg-slate-900/65 backdrop-blur-md border border-white/15 px-4 py-2 rounded-full flex items-center gap-3 sm:gap-4 text-xs text-slate-200 shadow-lg">
-                <button onclick="openGiftLetter(0)" class="flex items-center gap-1.5 hover:text-amber-300 transition">
-                    <i class="fa-solid fa-gift text-rose-400"></i>
-                    <span>Mở quà (<span id="opened-gifts-count">0</span>/6)</span>
-                </button>
-                <span class="text-white/20">|</span>
-                <button onclick="resetCameraView()" class="flex items-center gap-1.5 hover:text-amber-300 transition">
-                    <i class="fa-solid fa-rotate text-emerald-400"></i>
-                    <span>Góc nhìn chuẩn</span>
-                </button>
-            </div>
-        </div>
-    </div>
-
-    <!-- Lớp chứa nhãn nổi 2D chiếu từ tọa độ 6 hộp quà 3D -->
-    <div id="gift-labels-layer" class="fixed inset-0 z-[18] pointer-events-none hidden"></div>
-
-    <!-- Canvas pháo hoa / tim bay khi mở Hộp quà 6 -->
-    <canvas id="celebration-canvas"></canvas>
-
-    <!-- ========================================== -->
-    <!-- 3. MODAL XEM ẢNH KỶ NIỆM PHÓNG TO          -->
-    <!-- ========================================== -->
-    <div id="photo-modal" class="fixed inset-0 z-40 hidden items-center justify-center p-4 bg-black/80 backdrop-blur-sm transition-opacity">
-        <div class="relative bg-white text-slate-800 p-3 pb-5 rounded-2xl max-w-sm w-full shadow-2xl transform transition-all scale-95" id="photo-modal-card">
-            <button onclick="closePhotoModal()" class="absolute -top-3 -right-3 w-9 h-9 rounded-full bg-rose-600 text-white flex items-center justify-center shadow-lg hover:bg-rose-700 transition">
-                <i class="fa-solid fa-xmark"></i>
-            </button>
-            <div class="w-full aspect-square rounded-xl overflow-hidden bg-slate-100 border border-slate-200">
-                <img id="modal-photo-img" src="" alt="Kỷ niệm" class="w-full h-full object-cover">
-            </div>
-            <div class="mt-3 text-center px-2">
-                <p id="modal-photo-caption" class="font-cursive text-2xl text-rose-600 font-bold">Khoảnh khắc Giáng sinh ấm áp ✨</p>
-                <p class="text-xs text-slate-400 mt-1">Chạm ra ngoài hoặc bấm X để quay lại cây thông</p>
-            </div>
-        </div>
-    </div>
-
-    <!-- ========================================== -->
-    <!-- 4. MODAL MỞ HỘP QUÀ & THƯ CHÚC MỪNG        -->
-    <!-- ========================================== -->
-    <div id="letter-modal" class="fixed inset-0 z-40 hidden items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
-        <div class="relative bg-gradient-to-br from-[#fffbeb] via-[#fef3c7] to-[#fde68a] text-slate-800 p-6 sm:p-8 rounded-3xl max-w-md w-full shadow-[0_0_50px_rgba(251,191,36,0.35)] border-2 border-amber-300">
-            <button onclick="closeLetterModal()" class="absolute top-4 right-4 w-8 h-8 rounded-full bg-amber-900/10 hover:bg-amber-900/20 text-amber-900 flex items-center justify-center transition">
-                <i class="fa-solid fa-xmark"></i>
-            </button>
-
-            <div class="flex items-center justify-between pr-8 mb-3">
-                <div class="flex items-center gap-2 text-rose-600">
-                    <i class="fa-solid fa-envelope-open-text text-xl"></i>
-                    <span id="letter-badge" class="font-bold text-xs uppercase tracking-wider bg-rose-600/10 px-2.5 py-1 rounded-full">Hộp quà 1/6</span>
-                </div>
-                <span id="letter-status-tag" class="text-[11px] font-medium text-emerald-700 bg-emerald-500/15 px-2.5 py-0.5 rounded-full">
-                    <i class="fa-solid fa-check mr-1"></i>Đã mở
+        <!-- Thanh điều khiển trên cùng kiểu Liquid Glass -->
+        <header class="fixed top-4 left-4 right-4 z-30 flex items-center justify-between gap-2 pointer-events-none">
+            <div class="liquid-pill px-3.5 py-2 rounded-full flex items-center gap-2.5 pointer-events-auto">
+                <span class="font-cursive text-xl sm:text-2xl text-amber-300 leading-none">Merry Christmas</span>
+                <span id="gifts-progress-pill" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-400/20 text-emerald-200 border border-emerald-300/30">
+                    Quà 0/6
                 </span>
             </div>
 
-            <h3 id="letter-title" class="font-cursive text-3xl text-rose-700 font-bold mb-3">
-                Gửi người đặc biệt 🎄
-            </h3>
+            <div class="flex items-center gap-2 pointer-events-auto">
+                <!-- Cụm điều khiển nhạc Giáng sinh Liquid Glass -->
+                <div id="music-dock" class="relative flex items-center gap-1 liquid-pill px-2 h-10 rounded-full text-amber-200">
+                    <button type="button" id="music-toggle-btn" onclick="toggleMusic()" class="w-7 h-7 rounded-full flex items-center justify-center hover:bg-white/10 transition" title="Bật/Tắt nhạc Giáng sinh">
+                        <i id="music-icon" class="fa-solid fa-volume-xmark text-xs text-slate-300"></i>
+                    </button>
+                    <button type="button" onclick="prevTrack()" class="w-6 h-6 rounded-full flex items-center justify-center hover:bg-white/10 text-[11px] text-slate-200 transition" title="Bài trước">
+                        <i class="fa-solid fa-backward-step"></i>
+                    </button>
+                    <button type="button" onclick="toggleMusicPopover()" class="px-2 py-0.5 rounded-full hover:bg-white/10 flex items-center gap-1.5 max-w-[115px] sm:max-w-[155px] transition" title="Danh sách nhạc & Âm lượng">
+                        <i class="fa-solid fa-music text-[10px] text-amber-300 shrink-0"></i>
+                        <span id="current-track-label" class="text-[11px] font-medium text-amber-100 truncate">Jingle Bells</span>
+                    </button>
+                    <button type="button" onclick="nextTrack()" class="w-6 h-6 rounded-full flex items-center justify-center hover:bg-white/10 text-[11px] text-slate-200 transition" title="Bài tiếp theo">
+                        <i class="fa-solid fa-forward-step"></i>
+                    </button>
 
-            <div class="bg-white/75 rounded-2xl p-4 border border-amber-200/80 min-h-[145px] max-h-[48vh] overflow-y-auto shadow-inner">
-                <p id="letter-body" class="text-sm sm:text-base leading-relaxed text-slate-700 whitespace-pre-line typing-cursor"></p>
+                    <!-- Popover chọn bài hát & chỉnh âm lượng -->
+                    <div id="music-popover" class="hidden absolute right-0 top-12 w-64 sm:w-72 liquid-glass rounded-2xl p-3.5 z-40 space-y-3 text-xs">
+                        <div class="flex items-center justify-between border-b border-white/15 pb-2">
+                            <span class="font-bold text-amber-300 flex items-center gap-1.5">
+                                <i class="fa-solid fa- compact-disc fa-spin text-xs" style="animation-duration: 6s;"></i>
+                                Nhạc Giáng Sinh
+                            </span>
+                            <button type="button" onclick="toggleMusicPopover()" class="text-slate-300 hover:text-white">
+                                <i class="fa-solid fa-xmark text-xs"></i>
+                            </button>
+                        </div>
+
+                        <!-- Âm lượng -->
+                        <div class="space-y-1">
+                            <div class="flex items-center justify-between text-[11px] text-slate-200">
+                                <span><i class="fa-solid fa-sliders text-amber-300 mr-1"></i>Âm lượng</span>
+                                <span id="volume-value-label" class="font-semibold text-amber-200">65%</span>
+                            </div>
+                            <input id="music-volume-slider" type="range" min="0" max="100" value="65" oninput="setMusicVolume(this.value)" class="w-full glass-slider">
+                        </div>
+
+                        <!-- Danh sách 4 bài hát -->
+                        <div id="track-list-container" class="space-y-1 max-h-44 overflow-y-auto glass-scroll pr-0.5"></div>
+                    </div>
+                </div>
+
+                <button type="button" onclick="openCustomizeModal()" class="liquid-pill px-3.5 h-10 rounded-full flex items-center justify-center gap-1.5 text-xs font-semibold text-white" title="Tùy chỉnh & Tạo link chia sẻ">
+                    <i class="fa-solid fa-sliders text-amber-300"></i>
+                    <span class="hidden sm:inline">Tùy chỉnh</span>
+                </button>
+                <button type="button" onclick="lockScene()" class="liquid-pill w-10 h-10 rounded-full flex items-center justify-center text-rose-200" title="Khóa màn hình">
+                    <i class="fa-solid fa-lock text-sm"></i>
+                </button>
+            </div>
+        </header>
+
+        <!-- Thanh gợi ý nhanh phía dưới -->
+        <footer class="fixed bottom-4 left-1/2 -translate-x-1/2 z-30 pointer-events-none w-max max-w-[92vw]">
+            <div class="liquid-pill px-4 py-2 rounded-full text-[11px] sm:text-xs text-slate-200/90 flex items-center gap-3 whitespace-nowrap">
+                <span><i class="fa-solid fa-gift text-rose-300 mr-1"></i>6 Hộp quà riêng</span>
+                <span class="opacity-30">|</span>
+                <span><i class="fa-regular fa-image text-amber-300 mr-1"></i>6 Ảnh treo cây</span>
+                <span class="opacity-30 hidden sm:inline">|</span>
+                <span class="hidden sm:inline"><i class="fa-solid fa-arrows-rotate text-sky-300 mr-1"></i>Kéo để xoay</span>
+            </div>
+        </footer>
+    </main>
+
+    <!-- ==================== 3. MODAL XEM ẢNH KỶ NIỆM ==================== -->
+    <div id="photo-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/55 backdrop-blur-md" onclick="closePhotoModal(event)">
+        <div class="liquid-glass w-full max-w-sm rounded-[28px] p-4 sm:p-5 flex flex-col items-center" onclick="event.stopPropagation()">
+            <div class="w-full flex items-center justify-between mb-3">
+                <span id="photo-modal-badge" class="text-xs font-semibold text-amber-200 bg-white/10 px-3 py-1 rounded-full">
+                    Kỷ niệm 1/6
+                </span>
+                <button type="button" onclick="closePhotoModal()" class="liquid-pill w-8 h-8 rounded-full flex items-center justify-center text-slate-200">
+                    <i class="fa-solid fa-xmark text-xs"></i>
+                </button>
             </div>
 
-            <div class="mt-4 flex justify-between items-center gap-2 text-xs text-amber-900/75">
-                <button onclick="closeLetterModal()" class="px-3.5 py-2 rounded-full bg-amber-900/10 hover:bg-amber-900/20 text-amber-950 font-medium transition">
-                    Chọn hộp khác
+            <div class="w-full aspect-square rounded-2xl overflow-hidden bg-slate-900/60 border border-white/20 mb-3">
+                <img id="photo-modal-img" src="" alt="Ảnh kỷ niệm" class="w-full h-full object-cover">
+            </div>
+
+            <p id="photo-modal-caption" class="font-cursive text-2xl text-amber-200 text-center"></p>
+        </div>
+    </div>
+
+    <!-- ==================== 4. MODAL THƯ TỪ TỪNG HỘP QUÀ ==================== -->
+    <div id="letter-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/55 backdrop-blur-md" onclick="closeLetterModal(event)">
+        <div class="liquid-glass w-full max-w-md rounded-[28px] p-5 sm:p-6 flex flex-col max-h-[84vh]" onclick="event.stopPropagation()">
+            <div class="flex items-center justify-between gap-2 pb-3 border-b border-white/15">
+                <div class="flex items-center gap-2">
+                    <span id="letter-gift-tag" class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-rose-500/25 text-rose-200 border border-rose-300/30">
+                        Hộp quà 1/6
+                    </span>
+                    <span id="letter-gift-theme" class="text-[11px] text-slate-300"></span>
+                </div>
+                <button type="button" onclick="closeLetterModal()" class="liquid-pill w-8 h-8 rounded-full flex items-center justify-center text-slate-200">
+                    <i class="fa-solid fa-xmark text-xs"></i>
                 </button>
-                <button id="next-gift-btn" onclick="openNextGift()" class="bg-gradient-to-r from-rose-600 to-amber-600 hover:opacity-95 text-white font-semibold px-4 py-2 rounded-full shadow-md transition flex items-center gap-1.5">
-                    <span>Mở hộp tiếp theo</span>
-                    <i class="fa-solid fa-arrow-right"></i>
+            </div>
+
+            <h2 id="letter-title" class="font-cursive text-3xl text-amber-300 mt-3 mb-2"></h2>
+
+            <div id="letter-scroll-area" class="glass-scroll overflow-y-auto pr-1 flex-1 text-sm text-slate-100/95 leading-relaxed whitespace-pre-line min-h-[140px]">
+                <span id="letter-typed-text"></span><span id="letter-cursor" class="inline-block w-0.5 h-4 bg-amber-300 ml-0.5 animate-pulse align-middle"></span>
+            </div>
+
+            <div class="pt-4 mt-3 border-t border-white/15 flex items-center justify-between gap-2">
+                <button type="button" onclick="stepGiftLetter(-1)" class="liquid-pill px-3 py-2 rounded-xl text-xs font-medium text-slate-200 flex items-center gap-1">
+                    <i class="fa-solid fa-chevron-left"></i> Hộp trước
+                </button>
+                <span id="letter-counter" class="text-xs font-semibold text-amber-200">1 / 6</span>
+                <button type="button" onclick="stepGiftLetter(1)" class="liquid-pill px-3 py-2 rounded-xl text-xs font-medium text-amber-200 flex items-center gap-1">
+                    Hộp sau <i class="fa-solid fa-chevron-right"></i>
                 </button>
             </div>
         </div>
     </div>
 
-    <!-- ========================================== -->
-    <!-- 5. MODAL TÙY CHỈNH THIỆP (CUSTOMIZE)       -->
-    <!-- ========================================== -->
-    <div id="customize-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/85 backdrop-blur-md">
-        <div class="bg-slate-900 border border-white/15 text-white rounded-3xl max-w-lg w-full max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
+    <!-- ==================== 5. MODAL TÙY CHỈNH & TẠO LINK CHIA SẺ ==================== -->
+    <div id="customize-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-3 sm:p-5 bg-slate-950/60 backdrop-blur-md" onclick="closeCustomizeModal(event)">
+        <div class="liquid-glass w-full max-w-2xl rounded-[30px] flex flex-col max-h-[90vh] overflow-hidden" onclick="event.stopPropagation()">
             <!-- Header -->
-            <div class="px-6 py-4 border-b border-white/10 flex justify-between items-center bg-slate-800/50">
-                <div class="flex items-center gap-2">
-                    <i class="fa-solid fa-wand-magic-sparkles text-amber-400"></i>
-                    <h3 class="font-bold text-lg">Tùy Chỉnh Thiệp Giáng Sinh</h3>
+            <div class="px-5 py-4 border-b border-white/15 flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-2xl bg-amber-400/20 border border-amber-300/35 flex items-center justify-center text-amber-300">
+                        <i class="fa-solid fa-wand-magic-sparkles"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-sm sm:text-base font-bold text-white">Tùy Chỉnh & Tạo Link Chia Sẻ</h3>
+                        <p class="text-[11px] text-slate-300/80">Mọi người đều có thể tự tạo thiệp riêng và gửi link</p>
+                    </div>
                 </div>
-                <button onclick="closeCustomizeModal()" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center transition">
+                <button type="button" onclick="closeCustomizeModal()" class="liquid-pill w-9 h-9 rounded-full flex items-center justify-center text-slate-200">
                     <i class="fa-solid fa-xmark"></i>
                 </button>
             </div>
 
-            <!-- Body có thanh cuộn -->
-            <div class="p-6 overflow-y-auto space-y-5 text-sm">
-                <!-- Đổi mật khẩu -->
-                <div>
-                    <label class="block text-xs font-semibold uppercase tracking-wider text-amber-300 mb-1.5">
-                        1. Mật khẩu mở khóa (4 chữ số)
-                    </label>
-                    <input id="custom-passcode" type="text" maxlength="4" pattern="\d{4}" placeholder="Ví dụ: 2512"
-                        class="w-full bg-slate-800 border border-white/15 rounded-xl px-4 py-2.5 text-white focus:outline-none focus:border-amber-400">
+            <!-- Nội dung cuộn -->
+            <div class="p-4 sm:p-6 overflow-y-auto glass-scroll space-y-5 text-xs sm:text-sm">
+                <!-- Khối xuất Link chia sẻ -->
+                <div class="rounded-2xl p-4 bg-white/5 border border-amber-300/30 space-y-2.5">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-xs font-bold text-amber-300 flex items-center gap-1.5">
+                            <i class="fa-solid fa-link"></i> Link Chia Sẻ Thiệp
+                        </span>
+                        <span id="share-status-badge" class="text-[10px] font-semibold px-2.5 py-0.5 rounded-full bg-emerald-400/20 text-emerald-200 border border-emerald-300/30">
+                            Sẵn sàng
+                        </span>
+                    </div>
+                    <p class="text-[11px] text-slate-300/85">
+                        Đường link tự lưu mật khẩu, lời chúc 6 hộp quà và ảnh của bạn để gửi cho người nhận:
+                    </p>
+                    <div class="flex gap-2">
+                        <input id="share-link-input" type="text" readonly
+                            class="flex-1 min-w-0 bg-slate-950/60 border border-white/15 rounded-xl px-3 py-2 text-[11px] text-amber-200 font-mono focus:outline-none">
+                        <button type="button" onclick="copyShareLink()" class="liquid-pill px-3.5 py-2 rounded-xl text-xs font-bold text-amber-200 flex items-center gap-1.5 shrink-0">
+                            <i class="fa-regular fa-copy"></i>
+                            <span>Sao chép</span>
+                        </button>
+                    </div>
                 </div>
 
-                <!-- Đổi lời chúc riêng cho từng hộp quà (1 -> 6) -->
-                <div>
-                    <label class="block text-xs font-semibold uppercase tracking-wider text-amber-300 mb-1.5">
-                        2. Lời chúc riêng cho 6 hộp quà dưới gốc cây
-                    </label>
-                    <!-- Thanh chọn Tab Hộp 1 -> 6 -->
-                    <div id="custom-gift-tabs" class="grid grid-cols-3 sm:grid-cols-6 gap-1.5 mb-3">
-                        <!-- Render bằng JS -->
-                    </div>
-                    <div class="bg-slate-800/60 border border-white/10 rounded-2xl p-3.5 space-y-2.5">
-                        <div class="flex items-center justify-between text-xs text-slate-300">
-                            <span id="editing-gift-indicator" class="font-semibold text-amber-300">Đang sửa: Hộp quà 1</span>
-                            <span id="editing-gift-color-badge" class="px-2 py-0.5 rounded-full text-[10px] bg-rose-600/30 text-rose-200 border border-rose-500/40">Đỏ nhung - Nơ vàng</span>
+                <!-- 1. Mật khẩu, gợi ý & tiêu đề -->
+                <div class="space-y-3">
+                    <p class="text-xs font-bold uppercase tracking-wider text-sky-300">1. Mật khẩu & Màn hình khóa</p>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-[11px] text-slate-300 mb-1">Mật khẩu (4 chữ số)</label>
+                            <input id="input-passcode" type="text" maxlength="4" inputmode="numeric" oninput="syncShareLinkPreview()"
+                                class="w-full bg-slate-950/50 border border-white/15 rounded-xl px-3.5 py-2 text-white focus:outline-none focus:border-amber-300/70">
                         </div>
-                        <input id="custom-gift-title" type="text" oninput="syncTempGiftField()" placeholder="Nhãn / Tiêu đề hộp quà..."
-                            class="w-full bg-slate-900 border border-white/15 rounded-xl px-3.5 py-2 text-white text-xs sm:text-sm focus:outline-none focus:border-amber-400">
-                        <textarea id="custom-gift-body" rows="4" oninput="syncTempGiftField()" placeholder="Nhập nội dung thư riêng cho hộp quà này..."
-                            class="w-full bg-slate-900 border border-white/15 rounded-xl px-3.5 py-2 text-white text-xs sm:text-sm focus:outline-none focus:border-amber-400"></textarea>
+                        <div>
+                            <label class="block text-[11px] text-slate-300 mb-1">Câu gợi ý</label>
+                            <input id="input-hint" type="text" oninput="syncShareLinkPreview()"
+                                class="w-full bg-slate-950/50 border border-white/15 rounded-xl px-3.5 py-2 text-white focus:outline-none focus:border-amber-300/70">
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-[11px] text-slate-300 mb-1">Tiêu đề thiệp</label>
+                            <input id="input-lock-title" type="text" oninput="syncShareLinkPreview()"
+                                class="w-full bg-slate-950/50 border border-white/15 rounded-xl px-3.5 py-2 text-white focus:outline-none focus:border-amber-300/70">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] text-slate-300 mb-1">Bài nhạc yêu thích khi mở thiệp</label>
+                            <select id="input-favorite-track" onchange="syncShareLinkPreview()"
+                                class="w-full bg-slate-950/75 border border-white/15 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-amber-300/70">
+                                <option value="0">1. Jingle Bells</option>
+                                <option value="1">2. We Wish You a Merry Christmas</option>
+                                <option value="2">3. Silent Night</option>
+                                <option value="3">4. Deck the Halls</option>
+                            </select>
+                        </div>
+                    </div>
+                    <label class="flex items-center gap-2 text-xs text-slate-200 cursor-pointer pt-0.5">
+                        <input id="input-autoplay-music" type="checkbox" checked onchange="syncShareLinkPreview()"
+                            class="w-4 h-4 rounded accent-amber-400">
+                        <span>Tự động phát nhạc Giáng sinh khi mở khóa thành công</span>
+                    </label>
+                </div>
+
+                <!-- 2. Lời chúc 6 hộp quà -->
+                <div class="space-y-3">
+                    <p class="text-xs font-bold uppercase tracking-wider text-rose-300">2. Lời chúc riêng cho 6 hộp quà</p>
+                    <div id="gift-editor-tabs" class="grid grid-cols-3 sm:grid-cols-6 gap-1.5"></div>
+                    <div class="rounded-2xl p-3.5 bg-white/5 border border-white/15 space-y-2.5">
+                        <div class="flex items-center justify-between text-[11px]">
+                            <span id="gift-editor-label" class="font-semibold text-amber-200">Hộp quà 1</span>
+                            <span id="gift-editor-theme" class="text-slate-300/80"></span>
+                        </div>
+                        <input id="input-gift-title" type="text" oninput="onGiftInputChange()" placeholder="Tiêu đề hộp quà..."
+                            class="w-full bg-slate-950/55 border border-white/15 rounded-xl px-3.5 py-2 text-white focus:outline-none focus:border-amber-300/70">
+                        <textarea id="input-gift-body" rows="3" oninput="onGiftInputChange()" placeholder="Nội dung lời chúc của hộp quà này..."
+                            class="w-full bg-slate-950/55 border border-white/15 rounded-xl px-3.5 py-2 text-white focus:outline-none focus:border-amber-300/70"></textarea>
                     </div>
                 </div>
 
-                <!-- Tải ảnh cá nhân -->
-                <div>
-                    <label class="block text-xs font-semibold uppercase tracking-wider text-amber-300 mb-1.5">
-                        3. Ảnh kỷ niệm (1 ảnh khóa + 6 ảnh treo cây thông)
-                    </label>
-                    <p class="text-xs text-slate-400 mb-3">Chọn ảnh từ thiết bị của bạn để thay thế ảnh mặc định:</p>
-
-                    <div class="grid grid-cols-2 sm:grid-cols-3 gap-3" id="custom-photos-grid">
-                        <!-- Các ô upload ảnh sẽ được render bằng JS -->
+                <!-- 3. Ảnh kỷ niệm -->
+                <div class="space-y-3">
+                    <div class="flex items-center justify-between">
+                        <p class="text-xs font-bold uppercase tracking-wider text-emerald-300">3. Ảnh kỷ niệm (1 khóa + 6 cây thông)</p>
+                        <span class="text-[10px] text-slate-300/75">Tải ảnh hoặc dán URL</span>
                     </div>
+                    <div id="photo-editor-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5"></div>
                 </div>
             </div>
 
             <!-- Footer -->
-            <div class="px-6 py-4 border-t border-white/10 bg-slate-800/50 flex justify-between items-center gap-3">
-                <button onclick="resetToDefaults()" class="text-xs text-rose-400 hover:text-rose-300 underline">
+            <div class="px-5 py-3.5 border-t border-white/15 bg-white/[0.03] flex flex-wrap items-center justify-between gap-2">
+                <button type="button" onclick="resetDefaultConfig()" class="text-xs text-rose-300 hover:text-rose-200 underline">
                     Khôi phục mặc định
                 </button>
-                <div class="flex gap-2">
-                    <button onclick="closeCustomizeModal()" class="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-medium transition">
+                <div class="flex items-center gap-2">
+                    <button type="button" onclick="closeCustomizeModal()" class="liquid-pill px-3.5 py-2 rounded-xl text-xs font-medium text-slate-200">
                         Hủy
                     </button>
-                    <button onclick="saveCustomizations()" class="px-5 py-2 rounded-xl bg-gradient-to-r from-rose-600 to-amber-500 hover:opacity-95 text-white text-xs font-bold shadow-lg transition">
-                        Lưu & Áp dụng
+                    <button type="button" onclick="saveAndShareConfig()" class="liquid-pill px-4 py-2 rounded-xl text-xs font-bold text-amber-200 border-amber-300/40 flex items-center gap-1.5">
+                        <i class="fa-solid fa-check"></i>
+                        <span>Lưu & Copy Link</span>
                     </button>
                 </div>
             </div>
         </div>
     </div>
 
-    <!-- Thông báo Toast nhỏ gọn thay cho alert() -->
-    <div id="toast-msg" class="fixed top-5 left-1/2 -translate-x-1/2 z-[60] bg-slate-900/95 text-white border border-amber-400/50 px-4 py-2.5 rounded-full text-xs font-medium shadow-2xl opacity-0 pointer-events-none transition-all duration-300 flex items-center gap-2">
-        <i class="fa-solid fa-circle-check text-emerald-400"></i>
-        <span id="toast-text">Đã lưu thành công!</span>
-    </div>
-
-    <!-- ========================================== -->
-    <!-- JAVASCRIPT LOGIC TOÀN BỘ ỨNG DỤNG          -->
-    <!-- ========================================== -->
     <script>
-        // ==========================================
-        // 1. DỮ LIỆU MẶC ĐỊNH & TẠO ẢNH VECTOR ĐẸP MẮT
-        // ==========================================
-        function createDefaultArtDataUrl(bg1, bg2, emoji, title, subtitle) {
-            const canvas = document.createElement('canvas');
-            canvas.width = 512;
-            canvas.height = 512;
-            const ctx = canvas.getContext('2d');
-
-            const grad = ctx.createLinearGradient(0, 0, 512, 512);
-            grad.addColorStop(0, bg1);
-            grad.addColorStop(1, bg2);
-            ctx.fillStyle = grad;
-            ctx.fillRect(0, 0, 512, 512);
-
-            // Vẽ các hạt tuyết trang trí
-            ctx.fillStyle = 'rgba(255, 255, 255, 0.25)';
-            for (let i = 0; i < 35; i++) {
-                const x = (i * 73) % 512;
-                const y = (i * 137) % 512;
-                const r = (i % 5) + 2;
-                ctx.beginPath();
-                ctx.arc(x, y, r, 0, Math.PI * 2);
-                ctx.fill();
-            }
-
-            // Viền khung
-            ctx.strokeStyle = 'rgba(255, 255, 255, 0.5)';
-            ctx.lineWidth = 10;
-            ctx.strokeRect(24, 24, 464, 464);
-
-            // Emoji trung tâm
-            ctx.font = '150px sans-serif';
-            ctx.textAlign = 'center';
-            ctx.textBaseline = 'middle';
-            ctx.fillText(emoji, 256, 210);
-
-            // Tiêu đề
-            ctx.fillStyle = '#ffffff';
-            ctx.font = 'bold 34px Inter, sans-serif';
-            ctx.fillText(title, 256, 355);
-
-            // Phụ đề
-            ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
-            ctx.font = '22px Inter, sans-serif';
-            ctx.fillText(subtitle, 256, 405);
-
-            return canvas.toDataURL('image/png');
+        // ==================== 1. DỮ LIỆU MẶC ĐỊNH & ẢNH SVG TÍCH HỢP ====================
+        function makeSvgDataUrl(bgA, bgB, accent, label, symbol) {
+            const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400" viewBox="0 0 400 400">
+                <defs>
+                    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+                        <stop offset="0%" stop-color="${bgA}"/>
+                        <stop offset="100%" stop-color="${bgB}"/>
+                    </linearGradient>
+                </defs>
+                <rect width="400" height="400" fill="url(#g)"/>
+                <circle cx="200" cy="165" r="78" fill="rgba(255,255,255,0.12)" stroke="${accent}" stroke-width="3"/>
+                <text x="200" y="186" text-anchor="middle" font-size="56">${symbol}</text>
+                <text x="200" y="285" text-anchor="middle" font-family="sans-serif" font-size="22" font-weight="700" fill="#ffffff">${label}</text>
+                <text x="200" y="320" text-anchor="middle" font-family="sans-serif" font-size="14" fill="rgba(255,255,255,0.75)">Merry Christmas 3D</text>
+            </svg>`;
+            return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
         }
 
         const DEFAULT_CONFIG = {
-            passcode: '2512',
+            passcode: '0000',
+            hint: 'Gợi ý: Mật khẩu mặc định là 0000',
+            lockTitle: 'Quà Giáng Sinh',
+            favoriteTrack: 0,
+            autoplayMusic: true,
+            musicVolume: 0.65,
             gifts: [
                 {
-                    title: 'Gửi người đặc biệt',
-                    colorName: 'Đỏ nhung - Nơ vàng',
-                    body: 'Giáng sinh này điều ấm áp nhất không phải ánh đèn hay tuyết trắng, mà là có cậu ở bên.\n\nChúc người đặc biệt nhất của tớ một mùa Noel thật an lành, ngọt ngào và luôn giữ nụ cười rạng rỡ trên môi nhé! ❤️🎄'
+                    title: 'Lời Chúc Đầu Mùa',
+                    theme: 'Đỏ Ruby • Nơ Vàng',
+                    body: 'Chúc bạn một mùa Giáng sinh thật ấm áp, bình yên và ngập tràn những nụ cười dịu dàng.'
                 },
                 {
-                    title: 'Kỷ niệm chúng ta',
-                    colorName: 'Xanh ngọc lục bảo - Nơ đỏ',
-                    body: 'Nhìn lại một năm đã qua, từng khoảnh khắc chúng ta cùng trò chuyện, sẻ chia và đồng hành đều là những mảnh ghép vô giá.\n\nCảm ơn cậu vì đã biến những ngày bình thường nhất trở nên thật đáng nhớ! ✨📸'
+                    title: 'Kỷ Niệm Đẹp',
+                    theme: 'Xanh Ngọc • Nơ Bạc',
+                    body: 'Cảm ơn những khoảnh khắc đã cùng nhau đi qua. Mong mỗi ngày đều lưu giữ thêm nhiều kỷ niệm đẹp.'
                 },
                 {
-                    title: 'Điều ước năm mới',
-                    colorName: 'Vàng kim - Nơ trắng',
-                    body: 'Dưới ánh sao đêm Giáng sinh, tớ gửi vào hộp quà này ngàn lời chúc bình an và may mắn dành cho cậu.\n\nMong rằng bước sang năm mới 2027, mọi dự định và ước mơ của cậu đều sẽ nở hoa rực rỡ! 🌟🥂'
+                    title: 'Sức Khỏe & Bình An',
+                    theme: 'Xanh Biển • Nơ Vàng',
+                    body: 'Giữa những bận rộn cuối năm, chúc bạn luôn giữ được sự an yên trong lòng và dồi dào sức khỏe.'
                 },
                 {
-                    title: 'Bí mật nhỏ cho cậu',
-                    colorName: 'Hồng pastel - Nơ vàng',
-                    body: 'Bật mí một bí mật nhỏ: Cậu tuyệt vời hơn cậu nghĩ rất nhiều đấy!\n\nDù đôi lúc cuộc sống có bận rộn hay mệt mỏi, hãy luôn yêu thương bản thân thật nhiều và nhớ rằng luôn có người trân trọng cậu nhé! 🌸💖'
+                    title: 'Điều Ước Nhỏ',
+                    theme: 'Tím Pha Lê • Nơ Hồng',
+                    body: 'Chúc mọi dự định và điều ước nhỏ xinh của bạn đều sớm nở hoa trong mùa đông này.'
                 },
                 {
-                    title: 'Hành trình phía trước',
-                    colorName: 'Xanh dương đậm - Nơ bạc',
-                    body: 'Mùa đông có thể lạnh, nhưng hành trình phía trước chắc chắn sẽ luôn ấm áp khi chúng ta tiếp tục bước cùng nhau.\n\nHẹn cậu ở thật nhiều mùa Giáng sinh rực rỡ nữa trong tương lai! ❄️🚀'
+                    title: 'Hành Trình Mới',
+                    theme: 'Hổ Phách • Nơ Trắng',
+                    body: 'Chúc hành trình sắp tới của bạn luôn rạng rỡ, tự tin và gặp thật nhiều may mắn.'
                 },
                 {
-                    title: 'Điều bất ngờ cuối cùng',
-                    colorName: 'Tím mộng mơ - Nơ vàng',
-                    body: 'Chúc mừng cậu đã khám phá trọn vẹn cả 6 hộp quà bí mật!\n\nMón quà lớn nhất đêm Noel này chính là trái tim chân thành và lời chúc hạnh phúc trọn vẹn nhất gửi tới cậu. Merry Christmas & Happy New Year 2027! 🎆💝'
+                    title: 'Món Quà Cuối Cùng',
+                    theme: 'Hồng San Hô • Nơ Vàng',
+                    body: 'Giáng sinh vui vẻ nhé! Mong rằng niềm vui hôm nay sẽ theo bạn suốt cả năm dài.'
                 }
             ],
             photos: [
-                createDefaultArtDataUrl('#be123c', '#881337', '🎅', 'Merry Christmas', '25 / 12'),
-                createDefaultArtDataUrl('#047857', '#064e3b', '🎄', 'Cây Thông Ấm Áp', 'Kỷ niệm 1'),
-                createDefaultArtDataUrl('#b45309', '#78350f', '🦌', 'Tuần Lộc Tuyết', 'Kỷ niệm 2'),
-                createDefaultArtDataUrl('#1d4ed8', '#1e3a8a', '⛄', 'Người Tuyết Nhỏ', 'Kỷ niệm 3'),
-                createDefaultArtDataUrl('#6d28d9', '#4c1d95', '🎁', 'Hộp Quà Bí Mật', 'Kỷ niệm 4'),
-                createDefaultArtDataUrl('#be185d', '#831843', '❄️', 'Bông Tuyết Đầu Mùa', 'Kỷ niệm 5'),
-                createDefaultArtDataUrl('#0f766e', '#115e59', '✨', 'Đêm Sao Lung Linh', 'Kỷ niệm 6')
+                makeSvgDataUrl('#1e3a8a', '#be123c', '#fde68a', 'MẬT MÃ 2512', '🎄'),
+                makeSvgDataUrl('#0f766e', '#1e293b', '#6ee7b7', 'KỶ NIỆM #1', '❄️'),
+                makeSvgDataUrl('#9d174d', '#312e81', '#fbcfe8', 'KỶ NIỆM #2', '✨'),
+                makeSvgDataUrl('#1d4ed8', '#0f172a', '#93c5fd', 'KỶ NIỆM #3', '⛄'),
+                makeSvgDataUrl('#b45309', '#4c0519', '#fde047', 'KỶ NIỆM #4', '🎁'),
+                makeSvgDataUrl('#047857', '#1e1b4b', '#a7f3d0', 'KỶ NIỆM #5', '🔔'),
+                makeSvgDataUrl('#7e22ce', '#0f172a', '#e9d5ff', 'KỶ NIỆM #6', '🌟')
             ],
             captions: [
-                'Ảnh đại diện Giáng sinh',
-                'Khoảnh khắc lấp lánh dưới ánh đèn Noel ✨',
-                'Mùa đông không lạnh vì có nụ cười của cậu 🦌',
-                'Cùng nhau đón thêm thật nhiều mùa Giáng sinh nữa nhé ⛄',
-                'Món quà ý nghĩa nhất chính là sự hiện diện của cậu 🎁',
-                'Lưu giữ trọn vẹn từng kỷ niệm đẹp ❄️❤️',
-                'Điều ước đêm Giáng sinh 2026 - 2027 🌟'
+                'Khởi đầu mùa tuyết trắng',
+                'Khoảnh khắc lấp lánh',
+                'Góc nhỏ ấm áp',
+                'Người tuyết chào năm mới',
+                'Hộp quà bất ngờ',
+                'Chuông ngân mùa lễ hội'
             ]
         };
 
-        let appConfig = loadConfig();
-        let openedGiftsSet = new Set();
-        let activeGiftIndex = 0;
+        const STORAGE_KEY = 'mc3d_liquid_glass_config_v1';
+        let config = null;
+        let isFromShareUrl = false;
+        let enteredPin = '';
+        let openedGifts = new Set();
+        let currentGiftIdx = 0;
 
-        function loadConfig() {
+        // ==================== 2. NÉN / GIẢI MÃ LINK CHIA SẺ ====================
+        function encodeShareConfig(cfg) {
             try {
-                const saved = localStorage.getItem('merry_christmas_3d_config_v2');
+                const compactPhotos = cfg.photos.map((p, i) =>
+                    p === DEFAULT_CONFIG.photos[i] ? '' : p
+                );
+                const payload = {
+                    p: cfg.passcode,
+                    h: cfg.hint,
+                    t: cfg.lockTitle,
+                    ft: typeof cfg.favoriteTrack === 'number' ? cfg.favoriteTrack : 0,
+                    am: cfg.autoplayMusic !== false ? 1 : 0,
+                    mv: typeof cfg.musicVolume === 'number' ? Math.round(cfg.musicVolume * 100) : 65,
+                    g: cfg.gifts.map(item => [item.title, item.body]),
+                    i: compactPhotos
+                };
+                const raw = JSON.stringify(payload);
+                if (typeof LZString !== 'undefined') {
+                    return LZString.compressToEncodedURIComponent(raw);
+                }
+                return btoa(unescape(encodeURIComponent(raw)));
+            } catch (err) {
+                console.warn('Encode error:', err);
+                return '';
+            }
+        }
+
+        function decodeShareConfig() {
+            try {
+                const hash = window.location.hash || '';
+                const marker = 'card=';
+                const idx = hash.indexOf(marker);
+                if (idx === -1) return null;
+
+                const token = hash.slice(idx + marker.length).split('&')[0];
+                if (!token) return null;
+
+                let jsonText = '';
+                if (typeof LZString !== 'undefined') {
+                    jsonText = LZString.decompressFromEncodedURIComponent(token) || '';
+                }
+                if (!jsonText) {
+                    jsonText = decodeURIComponent(escape(atob(token)));
+                }
+
+                const data = JSON.parse(jsonText);
+                if (!data || !data.p) return null;
+
+                const parsedTrack = Number.isInteger(data.ft) ? Math.max(0, Math.min(3, data.ft)) : 0;
+                const parsedVol = typeof data.mv === 'number' ? Math.max(0, Math.min(1, data.mv / 100)) : 0.65;
+
+                return {
+                    passcode: String(data.p).replace(/\D/g, '').slice(0, 4).padEnd(4, '0'),
+                    hint: data.h || DEFAULT_CONFIG.hint,
+                    lockTitle: data.t || DEFAULT_CONFIG.lockTitle,
+                    favoriteTrack: parsedTrack,
+                    autoplayMusic: data.am === 0 ? false : true,
+                    musicVolume: parsedVol,
+                    gifts: DEFAULT_CONFIG.gifts.map((def, i) => {
+                        const row = data.g && data.g[i];
+                        return {
+                            title: (row && row[0]) ? String(row[0]) : def.title,
+                            theme: def.theme,
+                            body: (row && row[1]) ? String(row[1]) : def.body
+                        };
+                    }),
+                    photos: DEFAULT_CONFIG.photos.map((defPhoto, i) => {
+                        const customPhoto = data.i && data.i[i];
+                        return (customPhoto && customPhoto.length > 4) ? customPhoto : defPhoto;
+                    }),
+                    captions: [...DEFAULT_CONFIG.captions]
+                };
+            } catch (err) {
+                console.warn('Decode error:', err);
+                return null;
+            }
+        }
+
+        function loadAppConfig() {
+            const fromHash = decodeShareConfig();
+            if (fromHash) {
+                isFromShareUrl = true;
+                return fromHash;
+            }
+            try {
+                const saved = localStorage.getItem(STORAGE_KEY);
                 if (saved) {
                     const parsed = JSON.parse(saved);
                     return {
                         passcode: parsed.passcode || DEFAULT_CONFIG.passcode,
-                        gifts: (parsed.gifts && parsed.gifts.length === 6) ? parsed.gifts : JSON.parse(JSON.stringify(DEFAULT_CONFIG.gifts)),
-                        photos: (parsed.photos && parsed.photos.length === 7) ? parsed.photos : [...DEFAULT_CONFIG.photos],
-                        captions: (parsed.captions && parsed.captions.length === 7) ? parsed.captions : [...DEFAULT_CONFIG.captions]
+                        hint: parsed.hint || DEFAULT_CONFIG.hint,
+                        lockTitle: parsed.lockTitle || DEFAULT_CONFIG.lockTitle,
+                        favoriteTrack: typeof parsed.favoriteTrack === 'number' ? Math.max(0, Math.min(3, parsed.favoriteTrack)) : 0,
+                        autoplayMusic: typeof parsed.autoplayMusic === 'boolean' ? parsed.autoplayMusic : true,
+                        musicVolume: typeof parsed.musicVolume === 'number' ? Math.max(0, Math.min(1, parsed.musicVolume)) : 0.65,
+                        gifts: Array.isArray(parsed.gifts) && parsed.gifts.length === 6
+                            ? parsed.gifts.map((g, i) => ({
+                                title: g.title || DEFAULT_CONFIG.gifts[i].title,
+                                theme: DEFAULT_CONFIG.gifts[i].theme,
+                                body: g.body || DEFAULT_CONFIG.gifts[i].body
+                            }))
+                            : JSON.parse(JSON.stringify(DEFAULT_CONFIG.gifts)),
+                        photos: Array.isArray(parsed.photos) && parsed.photos.length === 7
+                            ? parsed.photos.map((p, i) => p || DEFAULT_CONFIG.photos[i])
+                            : [...DEFAULT_CONFIG.photos],
+                        captions: [...DEFAULT_CONFIG.captions]
                     };
                 }
-            } catch (e) {
-                console.warn('Không thể đọc localStorage:', e);
+            } catch (err) {
+                console.warn('Storage load error:', err);
             }
             return JSON.parse(JSON.stringify(DEFAULT_CONFIG));
         }
 
-        function showToast(text) {
-            const toast = document.getElementById('toast-msg');
-            document.getElementById('toast-text').textContent = text;
-            toast.classList.remove('opacity-0', 'pointer-events-none');
-            toast.classList.add('opacity-100', 'translate-y-1');
-            setTimeout(() => {
-                toast.classList.add('opacity-0', 'pointer-events-none');
-                toast.classList.remove('opacity-100', 'translate-y-1');
-            }, 2600);
+        config = loadAppConfig();
+
+        // ==================== 3. TIỆN ÍCH GIAO DIỆN & TOAST ====================
+        let toastTimer = null;
+        function showToast(msg) {
+            const box = document.getElementById('toast-box');
+            const label = document.getElementById('toast-message');
+            label.textContent = msg;
+            box.classList.remove('opacity-0', '-translate-y-3');
+            box.classList.add('opacity-100', 'translate-y-0');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                box.classList.add('opacity-0', '-translate-y-3');
+                box.classList.remove('opacity-100', 'translate-y-0');
+            }, 2400);
         }
 
-        // ==========================================
-        // 2. LOGIC MÀN HÌNH KHÓA & TUYẾT RƠI 2D
-        // ==========================================
-        let currentInput = '';
-        let isLockScreenUnlocked = false;
-
-        function updateLockScreenUI() {
-            document.getElementById('lock-avatar-img').src = appConfig.photos[0];
-            document.getElementById('passcode-hint').textContent = `Gợi ý: Ngày Giáng sinh ${appConfig.passcode}`;
+        function refreshLockUI() {
+            document.getElementById('lock-avatar-img').src = config.photos[0];
+            document.getElementById('lock-title-text').textContent = config.lockTitle;
+            document.getElementById('lock-hint-text').textContent = config.hint;
+            document.getElementById('lock-customize-label').textContent = isFromShareUrl ? 'Tạo thiệp mới' : 'Tạo & Chia sẻ';
         }
 
-        function pressKey(num) {
-            if (isLockScreenUnlocked || currentInput.length >= 4) return;
-            playClickTone(600 + currentInput.length * 100);
-            currentInput += num;
-            updateDots();
-
-            if (currentInput.length === 4) {
-                setTimeout(checkPasscode, 180);
-            }
-        }
-
-        function deleteKey() {
-            if (isLockScreenUnlocked || currentInput.length === 0) return;
-            playClickTone(400);
-            currentInput = currentInput.slice(0, -1);
-            updateDots();
-        }
-
-        function autoFillHint() {
-            if (isLockScreenUnlocked) return;
-            currentInput = '';
-            const code = appConfig.passcode;
-            code.split('').forEach((digit, idx) => {
-                setTimeout(() => pressKey(digit), idx * 140);
+        function updatePinDots() {
+            const dots = document.querySelectorAll('#pin-dots .pin-dot');
+            dots.forEach((dot, i) => {
+                dot.classList.toggle('filled', i < enteredPin.length);
             });
         }
 
-        function updateDots() {
-            const dots = document.querySelectorAll('#passcode-dots .dot');
-            dots.forEach((dot, index) => {
-                if (index < currentInput.length) {
-                    dot.classList.add('bg-amber-400', 'border-amber-400', 'scale-110', 'shadow-[0_0_10px_#fbbf24]');
-                } else {
-                    dot.classList.remove('bg-amber-400', 'border-amber-400', 'scale-110', 'shadow-[0_0_10px_#fbbf24]');
-                }
-            });
+        function toggleHint() {
+            const el = document.getElementById('lock-hint-text');
+            if (!el) return;
+            el.textContent = config.hint;
+            el.classList.toggle('hidden');
+            playTone(600, 0.07, 'sine', 0.04);
         }
 
-        function checkPasscode() {
-            if (currentInput === appConfig.passcode) {
-                isLockScreenUnlocked = true;
-                playUnlockChime();
-                const lockScreen = document.getElementById('lock-screen');
-                lockScreen.classList.add('opacity-0', 'scale-105', 'pointer-events-none');
+        function pressDigit(num) {
+            if (enteredPin.length >= 4) return;
+            enteredPin += num;
+            updatePinDots();
+            playTone(520 + Number(num) * 45, 0.07, 'sine', 0.05);
 
-                // Khởi chạy cảnh 3D
-                initAndShow3DScene();
-
+            if (enteredPin.length === 4) {
                 setTimeout(() => {
-                    lockScreen.classList.add('hidden');
-                }, 900);
-            } else {
-                playErrorTone();
-                const dotsContainer = document.getElementById('passcode-dots');
-                dotsContainer.classList.add('animate-shake');
-                setTimeout(() => {
-                    dotsContainer.classList.remove('animate-shake');
-                    currentInput = '';
-                    updateDots();
-                }, 450);
-            }
-        }
-
-        function lockScreenAgain() {
-            isLockScreenUnlocked = false;
-            currentInput = '';
-            updateDots();
-            dismissSnowmanBubble();
-
-            const lockScreen = document.getElementById('lock-screen');
-            lockScreen.classList.remove('hidden');
-            setTimeout(() => {
-                lockScreen.classList.remove('opacity-0', 'scale-105', 'pointer-events-none');
-            }, 20);
-
-            document.getElementById('scene-hud').classList.add('hidden');
-            document.getElementById('scene-hud').classList.remove('flex');
-            document.getElementById('gift-labels-layer').classList.add('hidden');
-        }
-
-        // Tuyết rơi 2D trên màn hình khóa
-        function initLockSnow() {
-            const canvas = document.getElementById('lock-snow-canvas');
-            const ctx = canvas.getContext('2d');
-            let width = canvas.width = window.innerWidth;
-            let height = canvas.height = window.innerHeight;
-
-            const flakes = Array.from({ length: 70 }, () => ({
-                x: Math.random() * width,
-                y: Math.random() * height,
-                r: Math.random() * 2.5 + 1,
-                speedY: Math.random() * 1 + 0.4,
-                speedX: Math.random() * 0.6 - 0.3
-            }));
-
-            window.addEventListener('resize', () => {
-                width = canvas.width = window.innerWidth;
-                height = canvas.height = window.innerHeight;
-            });
-
-            function drawSnow() {
-                if (!isLockScreenUnlocked) {
-                    ctx.clearRect(0, 0, width, height);
-                    ctx.fillStyle = 'rgba(255, 255, 255, 0.75)';
-                    ctx.beginPath();
-                    for (const f of flakes) {
-                        ctx.moveTo(f.x, f.y);
-                        ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
-                        f.y += f.speedY;
-                        f.x += f.speedX;
-                        if (f.y > height) { f.y = -5; f.x = Math.random() * width; }
-                        if (f.x > width) f.x = 0;
-                        if (f.x < 0) f.x = width;
+                    if (enteredPin === config.passcode) {
+                        unlockScene();
+                    } else {
+                        const card = document.getElementById('lock-card');
+                        card.classList.remove('shake-anim');
+                        void card.offsetWidth;
+                        card.classList.add('shake-anim');
+                        playTone(210, 0.18, 'triangle', 0.08);
+                        showToast('Mật mã chưa đúng, thử lại nhé!');
+                        enteredPin = '';
+                        updatePinDots();
                     }
-                    ctx.fill();
-                }
-                requestAnimationFrame(drawSnow);
+                }, 140);
             }
-            drawSnow();
         }
 
-        // ==========================================
-        // 3. ÂM THANH & NHẠC NỀN JINGLE BELLS (WEB AUDIO API)
-        // ==========================================
+        function deleteDigit() {
+            if (!enteredPin.length) return;
+            enteredPin = enteredPin.slice(0, -1);
+            updatePinDots();
+        }
+
+        function lockScene() {
+            clearTimeout(snowmanTimer);
+            hideSnowmanBubble();
+
+            const pop = document.getElementById('music-popover');
+            if (pop) pop.classList.add('hidden');
+
+            if (musicPlaying) {
+                stopMusicPlayback(false);
+            }
+
+            enteredPin = '';
+            updatePinDots();
+
+            const hintEl = document.getElementById('lock-hint-text');
+            if (hintEl) hintEl.classList.add('hidden');
+
+            document.getElementById('scene-wrapper').classList.add('hidden');
+            document.getElementById('lock-screen').classList.remove('hidden');
+            playTone(440, 0.12, 'sine', 0.04);
+        }
+
+        function unlockScene() {
+            enteredPin = '';
+            updatePinDots();
+            document.getElementById('lock-screen').classList.add('hidden');
+            document.getElementById('scene-wrapper').classList.remove('hidden');
+            if (!sceneReady) {
+                initThreeScene();
+            } else {
+                handleResize();
+            }
+            startSnowmanSequence();
+            playTone(784, 0.16, 'triangle', 0.06);
+
+            // Tự động phát nhạc theo cấu hình của thiệp
+            currentTrackIndex = config.favoriteTrack || 0;
+            updateTrackUI();
+            if (config.autoplayMusic && !musicPlaying) {
+                setTimeout(() => {
+                    if (!document.getElementById('scene-wrapper').classList.contains('hidden')) {
+                        startMusicPlayback(currentTrackIndex, false);
+                    }
+                }, 420);
+            }
+        }
+        // ==================== 4. BỘ PHÁT NHẠC GIÁNG SINH ĐA BÀI (WEB AUDIO API) ====================
         let audioCtx = null;
-        let isMusicPlaying = false;
-        let musicInterval = null;
+        let masterGain = null;
+        let musicPlaying = false;
+        let currentTrackIndex = typeof config.favoriteTrack === 'number' ? config.favoriteTrack : 0;
+        let musicVolume = typeof config.musicVolume === 'number' ? config.musicVolume : 0.65;
+        let scheduledTimeouts = [];
+        let trackAdvanceTimer = null;
+
+        // Các bài nhạc Giáng sinh: mỗi nốt gồm [tần số giai điệu (Hz), thời lượng (s), [hợp âm đệm], có tiếng chuông lấp lánh]
+        const CHRISTMAS_SONGS = [
+            {
+                id: 'jingle-bells',
+                title: 'Jingle Bells',
+                subtitle: 'Vui tươi • Chuông ngân',
+                tempoScale: 1.0,
+                notes: [
+                    [659.25, 0.25, [261.63, 329.63], true], [659.25, 0.25, [261.63, 329.63], false], [659.25, 0.50, [261.63, 329.63], true],
+                    [659.25, 0.25, [261.63, 329.63], false], [659.25, 0.25, [261.63, 329.63], false], [659.25, 0.50, [261.63, 329.63], true],
+                    [659.25, 0.25, [261.63, 329.63], false], [783.99, 0.25, [293.66, 392.00], false], [523.25, 0.34, [261.63, 329.63], true], [587.33, 0.18, [293.66, 392.00], false], [659.25, 0.72, [261.63, 329.63, 392.00], true],
+                    [698.46, 0.25, [349.23, 440.00], true], [698.46, 0.25, [349.23, 440.00], false], [698.46, 0.34, [349.23, 440.00], true], [698.46, 0.18, [349.23, 440.00], false],
+                    [698.46, 0.25, [349.23, 440.00], false], [659.25, 0.25, [261.63, 329.63], true], [659.25, 0.25, [261.63, 329.63], false], [659.25, 0.18, [261.63, 329.63], false],
+                    [783.99, 0.25, [293.66, 392.00], true], [783.99, 0.25, [293.66, 392.00], false], [698.46, 0.25, [349.23, 440.00], false], [587.33, 0.25, [293.66, 392.00], false], [783.99, 0.75, [293.66, 392.00, 493.88], true]
+                ]
+            },
+            {
+                id: 'we-wish-you',
+                title: 'We Wish You a Merry Christmas',
+                subtitle: 'Ấm áp • Rộn ràng',
+                tempoScale: 1.02,
+                notes: [
+                    [392.00, 0.32, [196.00, 293.66], true],
+                    [523.25, 0.32, [261.63, 329.63], true], [523.25, 0.16, [261.63, 329.63], false], [587.33, 0.16, [293.66, 392.00], false], [523.25, 0.16, [261.63, 329.63], false], [493.88, 0.16, [246.94, 392.00], false],
+                    [440.00, 0.32, [220.00, 349.23], true], [440.00, 0.32, [220.00, 349.23], false], [440.00, 0.32, [220.00, 349.23], true],
+                    [587.33, 0.32, [293.66, 392.00], true], [587.33, 0.16, [293.66, 392.00], false], [659.25, 0.16, [329.63, 440.00], false], [587.33, 0.16, [293.66, 392.00], false], [523.25, 0.16, [261.63, 329.63], false],
+                    [493.88, 0.32, [246.94, 392.00], true], [392.00, 0.32, [196.00, 293.66], false], [392.00, 0.32, [196.00, 293.66], true],
+                    [659.25, 0.32, [329.63, 392.00], true], [659.25, 0.16, [329.63, 392.00], false], [698.46, 0.16, [349.23, 440.00], false], [659.25, 0.16, [329.63, 392.00], false], [587.33, 0.16, [293.66, 392.00], false],
+                    [523.25, 0.32, [261.63, 329.63], true], [440.00, 0.32, [220.00, 349.23], false], [392.00, 0.16, [196.00, 293.66], false], [392.00, 0.16, [196.00, 293.66], false],
+                    [440.00, 0.32, [220.00, 349.23], true], [587.33, 0.32, [293.66, 392.00], true], [493.88, 0.32, [246.94, 392.00], true], [523.25, 0.75, [261.63, 329.63, 392.00], true]
+                ]
+            },
+            {
+                id: 'silent-night',
+                title: 'Silent Night',
+                subtitle: 'Dịu êm • Đêm tuyết',
+                tempoScale: 1.25,
+                notes: [
+                    [392.00, 0.56, [196.00, 293.66], true], [440.00, 0.22, [220.00, 293.66], false], [392.00, 0.52, [196.00, 293.66], true],
+                    [329.63, 0.85, [164.81, 246.94], true],
+                    [392.00, 0.56, [196.00, 293.66], true], [440.00, 0.22, [220.00, 293.66], false], [392.00, 0.52, [196.00, 293.66], true],
+                    [329.63, 0.85, [164.81, 246.94], true],
+                    [587.33, 0.62, [293.66, 392.00], true], [587.33, 0.42, [293.66, 392.00], false], [493.88, 0.78, [246.94, 392.00], true],
+                    [523.25, 0.62, [261.63, 329.63], true], [523.25, 0.42, [261.63, 329.63], false], [392.00, 0.85, [196.00, 329.63], true],
+                    [440.00, 0.62, [220.00, 349.23], true], [440.00, 0.42, [220.00, 349.23], false], [493.88, 0.45, [246.94, 349.23], false], [440.00, 0.25, [220.00, 349.23], false],
+                    [392.00, 0.56, [196.00, 293.66], true], [440.00, 0.22, [220.00, 293.66], false], [392.00, 0.52, [196.00, 293.66], true], [329.63, 0.90, [164.81, 246.94], true]
+                ]
+            },
+            {
+                id: 'deck-the-halls',
+                title: 'Deck the Halls',
+                subtitle: 'Tươi sáng • Lễ hội',
+                tempoScale: 0.96,
+                notes: [
+                    [783.99, 0.36, [293.66, 392.00], true], [698.46, 0.18, [293.66, 392.00], false], [659.25, 0.28, [261.63, 329.63], true], [587.33, 0.28, [293.66, 392.00], false],
+                    [523.25, 0.28, [261.63, 329.63], true], [587.33, 0.28, [293.66, 392.00], false], [659.25, 0.28, [261.63, 329.63], false], [523.25, 0.28, [261.63, 329.63], false],
+                    [587.33, 0.22, [293.66, 392.00], true], [659.25, 0.22, [329.63, 440.00], false], [698.46, 0.22, [349.23, 440.00], false], [587.33, 0.22, [293.66, 392.00], false],
+                    [659.25, 0.36, [261.63, 329.63], true], [587.33, 0.18, [293.66, 392.00], false], [493.88, 0.55, [246.94, 392.00], true],
+                    [783.99, 0.36, [293.66, 392.00], true], [698.46, 0.18, [293.66, 392.00], false], [659.25, 0.28, [261.63, 329.63], true], [587.33, 0.28, [293.66, 392.00], false],
+                    [523.25, 0.28, [261.63, 329.63], true], [587.33, 0.28, [293.66, 392.00], false], [659.25, 0.28, [261.63, 329.63], false], [523.25, 0.28, [261.63, 329.63], false],
+                    [698.46, 0.22, [349.23, 440.00], true], [698.46, 0.22, [349.23, 440.00], false], [659.25, 0.28, [261.63, 329.63], true], [587.33, 0.28, [293.66, 392.00], false],
+                    [523.25, 0.75, [261.63, 329.63, 392.00], true]
+                ]
+            }
+        ];
 
         function ensureAudioCtx() {
             if (!audioCtx) {
-                const AudioContext = window.AudioContext || window.webkitAudioContext;
-                audioCtx = new AudioContext();
+                const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+                if (AudioContextClass) {
+                    audioCtx = new AudioContextClass();
+                    masterGain = audioCtx.createGain();
+                    masterGain.gain.setValueAtTime(musicVolume, audioCtx.currentTime);
+                    masterGain.connect(audioCtx.destination);
+                }
             }
-            if (audioCtx.state === 'suspended') {
-                audioCtx.resume();
+            if (audioCtx && audioCtx.state === 'suspended') {
+                audioCtx.resume().catch(() => {});
             }
+            if (masterGain && audioCtx) {
+                masterGain.gain.setTargetAtTime(musicVolume, audioCtx.currentTime, 0.03);
+            }
+            return audioCtx;
         }
 
-        function playClickTone(freq = 600) {
-            try {
-                ensureAudioCtx();
-                const osc = audioCtx.createOscillator();
-                const gain = audioCtx.createGain();
-                osc.type = 'sine';
-                osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
-                gain.gain.setValueAtTime(0.06, audioCtx.currentTime);
-                gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.12);
-                osc.connect(gain);
-                gain.connect(audioCtx.destination);
-                osc.start();
-                osc.stop(audioCtx.currentTime + 0.12);
-            } catch (e) {}
+        function playTone(freq, duration, type = 'sine', gainVal = 0.04) {
+            const ctx = ensureAudioCtx();
+            if (!ctx || !masterGain) return;
+            const now = ctx.currentTime;
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, now);
+
+            gain.gain.setValueAtTime(0.0001, now);
+            gain.gain.exponentialRampToValueAtTime(Math.max(0.0002, gainVal), now + 0.015);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+            osc.connect(gain);
+            gain.connect(masterGain);
+            osc.start(now);
+            osc.stop(now + duration + 0.03);
         }
 
-        function playErrorTone() {
-            try {
-                ensureAudioCtx();
-                const osc = audioCtx.createOscillator();
-                const gain = audioCtx.createGain();
-                osc.type = 'sawtooth';
-                osc.frequency.setValueAtTime(160, audioCtx.currentTime);
-                gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
-                gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.25);
-                osc.connect(gain);
-                gain.connect(audioCtx.destination);
-                osc.start();
-                osc.stop(audioCtx.currentTime + 0.25);
-            } catch (e) {}
-        }
+        // Chơi 1 nốt nhạc ấm áp gồm giai điệu celesta/piano + hợp âm đệm + chuông lấp lánh
+        function playWarmNote(freq, duration, chords = [], withBell = false, scale = 1) {
+            const ctx = ensureAudioCtx();
+            if (!ctx || !masterGain) return;
+            const now = ctx.currentTime;
+            const dur = duration * scale;
 
-        function playUnlockChime() {
-            try {
-                ensureAudioCtx();
-                const notes = [523.25, 659.25, 783.99, 1046.50]; // C5, E5, G5, C6
-                notes.forEach((freq, i) => {
-                    const osc = audioCtx.createOscillator();
-                    const gain = audioCtx.createGain();
-                    osc.type = 'triangle';
-                    osc.frequency.setValueAtTime(freq, audioCtx.currentTime + i * 0.09);
-                    gain.gain.setValueAtTime(0.1, audioCtx.currentTime + i * 0.09);
-                    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + i * 0.09 + 0.4);
-                    osc.connect(gain);
-                    gain.connect(audioCtx.destination);
-                    osc.start(audioCtx.currentTime + i * 0.09);
-                    osc.stop(audioCtx.currentTime + i * 0.09 + 0.4);
+            // 1. Giai điệu chính (sine + triangle nhẹ tạo độ ấm kiểu hộp nhạc / đàn chuông)
+            const leadMain = ctx.createOscillator();
+            const leadWarm = ctx.createOscillator();
+            const leadGain = ctx.createGain();
+
+            leadMain.type = 'sine';
+            leadMain.frequency.setValueAtTime(freq, now);
+
+            leadWarm.type = 'triangle';
+            leadWarm.frequency.setValueAtTime(freq, now);
+
+            const warmSubGain = ctx.createGain();
+            warmSubGain.gain.setValueAtTime(0.35, now);
+
+            leadGain.gain.setValueAtTime(0.0001, now);
+            leadGain.gain.exponentialRampToValueAtTime(0.14, now + 0.02);
+            leadGain.gain.exponentialRampToValueAtTime(0.075, now + dur * 0.45);
+            leadGain.gain.exponentialRampToValueAtTime(0.0001, now + dur + 0.06);
+
+            leadMain.connect(leadGain);
+            leadWarm.connect(warmSubGain);
+            warmSubGain.connect(leadGain);
+            leadGain.connect(masterGain);
+
+            leadMain.start(now);
+            leadWarm.start(now);
+            leadMain.stop(now + dur + 0.08);
+            leadWarm.stop(now + dur + 0.08);
+
+            // 2. Hợp âm đệm nhẹ nhàng phía dưới
+            if (Array.isArray(chords) && chords.length > 0) {
+                const padGain = ctx.createGain();
+                padGain.gain.setValueAtTime(0.0001, now);
+                padGain.gain.exponentialRampToValueAtTime(0.045 / chords.length, now + 0.05);
+                padGain.gain.exponentialRampToValueAtTime(0.0001, now + dur + 0.12);
+                padGain.connect(masterGain);
+
+                chords.forEach(cFreq => {
+                    const padOsc = ctx.createOscillator();
+                    padOsc.type = 'sine';
+                    padOsc.frequency.setValueAtTime(cFreq, now);
+                    padOsc.connect(padGain);
+                    padOsc.start(now);
+                    padOsc.stop(now + dur + 0.14);
                 });
-            } catch (e) {}
+            }
+
+            // 3. Tiếng chuông lấp lánh nhẹ trên quãng 8 cao
+            if (withBell) {
+                const bellOsc = ctx.createOscillator();
+                const bellGain = ctx.createGain();
+                bellOsc.type = 'sine';
+                bellOsc.frequency.setValueAtTime(freq * 2, now);
+
+                bellGain.gain.setValueAtTime(0.0001, now);
+                bellGain.gain.exponentialRampToValueAtTime(0.026, now + 0.008);
+                bellGain.gain.exponentialRampToValueAtTime(0.0001, now + Math.min(0.42, dur * 0.85));
+
+                bellOsc.connect(bellGain);
+                bellGain.connect(masterGain);
+                bellOsc.start(now);
+                bellOsc.stop(now + Math.min(0.45, dur * 0.9) + 0.02);
+            }
         }
 
-        // Giai điệu Jingle Bells hộp nhạc
-        const JINGLE_BELLS_NOTES = [
-            { f: 659.25, d: 0.25 }, { f: 659.25, d: 0.25 }, { f: 659.25, d: 0.5 },
-            { f: 659.25, d: 0.25 }, { f: 659.25, d: 0.25 }, { f: 659.25, d: 0.5 },
-            { f: 659.25, d: 0.25 }, { f: 783.99, d: 0.25 }, { f: 523.25, d: 0.35 }, { f: 587.33, d: 0.15 }, { f: 659.25, d: 0.8 },
-            { f: 698.46, d: 0.25 }, { f: 698.46, d: 0.25 }, { f: 698.46, d: 0.35 }, { f: 698.46, d: 0.15 },
-            { f: 698.46, d: 0.25 }, { f: 659.25, d: 0.25 }, { f: 659.25, d: 0.25 }, { f: 659.25, d: 0.25 },
-            { f: 659.25, d: 0.25 }, { f: 587.33, d: 0.25 }, { f: 587.33, d: 0.25 }, { f: 659.25, d: 0.25 }, { f: 587.33, d: 0.5 }, { f: 783.99, d: 0.5 }
-        ];
+        function clearScheduledMusic() {
+            scheduledTimeouts.forEach(id => clearTimeout(id));
+            scheduledTimeouts = [];
+            clearTimeout(trackAdvanceTimer);
+            trackAdvanceTimer = null;
+        }
+
+        function updateTrackUI() {
+            const song = CHRISTMAS_SONGS[currentTrackIndex] || CHRISTMAS_SONGS[0];
+            const label = document.getElementById('current-track-label');
+            const icon = document.getElementById('music-icon');
+            const volLabel = document.getElementById('volume-value-label');
+            const slider = document.getElementById('music-volume-slider');
+
+            if (label) label.textContent = song.title;
+            if (icon) {
+                if (!musicPlaying || musicVolume === 0) {
+                    icon.className = 'fa-solid fa-volume-xmark text-xs text-slate-300';
+                } else if (musicVolume < 0.45) {
+                    icon.className = 'fa-solid fa-volume-low text-xs text-amber-300';
+                } else {
+                    icon.className = 'fa-solid fa-volume-high text-xs text-amber-300';
+                }
+            }
+            if (volLabel) volLabel.textContent = `${Math.round(musicVolume * 100)}%`;
+            if (slider && Number(slider.value) !== Math.round(musicVolume * 100)) {
+                slider.value = Math.round(musicVolume * 100);
+            }
+
+            // Cập nhật danh sách bài hát trong popover
+            const listEl = document.getElementById('track-list-container');
+            if (listEl) {
+                listEl.innerHTML = '';
+                CHRISTMAS_SONGS.forEach((item, idx) => {
+                    const active = idx === currentTrackIndex;
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = active
+                        ? 'w-full text-left px-2.5 py-1.5 rounded-xl bg-amber-400/20 border border-amber-300/45 text-amber-200 flex items-center justify-between gap-2 transition'
+                        : 'w-full text-left px-2.5 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-transparent text-slate-200 flex items-center justify-between gap-2 transition';
+                    btn.innerHTML = `
+                        <div class="min-w-0">
+                            <div class="text-[11px] font-semibold truncate">${idx + 1}. ${item.title}</div>
+                            <div class="text-[10px] text-slate-300/75 truncate">${item.subtitle}</div>
+                        </div>
+                        <i class="fa-solid ${active && musicPlaying ? 'fa-waveform text-amber-300 animate-pulse' : 'fa-play text-[10px] opacity-65'} shrink-0"></i>
+                    `;
+                    btn.onclick = () => selectAndPlayTrack(idx);
+                    listEl.appendChild(btn);
+                });
+            }
+        }
+
+        function startMusicPlayback(trackIdx = currentTrackIndex, announce = true) {
+            currentTrackIndex = ((trackIdx % CHRISTMAS_SONGS.length) + CHRISTMAS_SONGS.length) % CHRISTMAS_SONGS.length;
+            musicPlaying = true;
+            clearScheduledMusic();
+            ensureAudioCtx();
+            updateTrackUI();
+
+            const song = CHRISTMAS_SONGS[currentTrackIndex];
+            const scale = song.tempoScale || 1;
+            let elapsedSec = 0;
+
+            song.notes.forEach(([freq, dur, chords, bell]) => {
+                const startAt = elapsedSec * 1000;
+                const tid = setTimeout(() => {
+                    if (musicPlaying) {
+                        playWarmNote(freq, dur, chords, bell, scale);
+                    }
+                }, startAt);
+                scheduledTimeouts.push(tid);
+                elapsedSec += (dur * scale) + 0.045;
+            });
+
+            // Tự động chuyển sang bài tiếp theo khi hết bài
+            trackAdvanceTimer = setTimeout(() => {
+                if (musicPlaying) {
+                    const nextIdx = (currentTrackIndex + 1) % CHRISTMAS_SONGS.length;
+                    startMusicPlayback(nextIdx, false);
+                }
+            }, elapsedSec * 1000 + 650);
+
+            if (announce) {
+                showToast(`Đang phát: ${song.title}`);
+            }
+        }
+
+        function stopMusicPlayback(announce = true) {
+            musicPlaying = false;
+            clearScheduledMusic();
+            updateTrackUI();
+            if (announce) {
+                showToast('Đã tắt nhạc nền');
+            }
+        }
 
         function toggleMusic() {
-            if (isMusicPlaying) {
-                stopMusic();
+            if (musicPlaying) {
+                stopMusicPlayback(true);
             } else {
-                startMusic();
+                startMusicPlayback(currentTrackIndex, true);
             }
         }
 
-        function startMusic() {
+        function selectAndPlayTrack(idx) {
+            startMusicPlayback(idx, true);
+        }
+
+        function prevTrack() {
+            const prevIdx = (currentTrackIndex - 1 + CHRISTMAS_SONGS.length) % CHRISTMAS_SONGS.length;
+            startMusicPlayback(prevIdx, true);
+        }
+
+        function nextTrack() {
+            const nextIdx = (currentTrackIndex + 1) % CHRISTMAS_SONGS.length;
+            startMusicPlayback(nextIdx, true);
+        }
+
+        function setMusicVolume(val) {
+            const num = Math.max(0, Math.min(100, Number(val) || 0));
+            musicVolume = num / 100;
             ensureAudioCtx();
-            if (isMusicPlaying) return;
-            isMusicPlaying = true;
-            document.getElementById('music-icon').className = 'fa-solid fa-volume-high animate-pulse';
+            updateTrackUI();
+        }
 
-            let noteIdx = 0;
-            function playNextNote() {
-                if (!isMusicPlaying) return;
-                const note = JINGLE_BELLS_NOTES[noteIdx];
-                const osc = audioCtx.createOscillator();
-                const gain = audioCtx.createGain();
-                osc.type = 'sine';
-                osc.frequency.setValueAtTime(note.f, audioCtx.currentTime);
+        function toggleMusicPopover() {
+            const pop = document.getElementById('music-popover');
+            if (!pop) return;
+            pop.classList.toggle('hidden');
+        }
 
-                gain.gain.setValueAtTime(0.07, audioCtx.currentTime);
-                gain.gain.exponentialRampToValueAtTime(0.0008, audioCtx.currentTime + note.d * 1.4);
-
-                osc.connect(gain);
-                gain.connect(audioCtx.destination);
-                osc.start();
-                osc.stop(audioCtx.currentTime + note.d * 1.4);
-
-                noteIdx = (noteIdx + 1) % JINGLE_BELLS_NOTES.length;
-                musicInterval = setTimeout(playNextNote, note.d * 1000 + 60);
+        // Đóng popover nhạc khi bấm ra ngoài
+        document.addEventListener('click', (e) => {
+            const dock = document.getElementById('music-dock');
+            const pop = document.getElementById('music-popover');
+            if (dock && pop && !pop.classList.contains('hidden') && !dock.contains(e.target)) {
+                pop.classList.add('hidden');
             }
-            playNextNote();
+        });
+
+        // ==================== 5. BONG BÓNG LỜI THOẠI NGƯỜI TUYẾT ====================
+        const SNOWMAN_LINES = [
+            'Chào bạn! Mình là Người Tuyết đây ⛄',
+            'Hãy bấm vào 6 hộp quà dưới gốc cây để đọc 6 lời chúc riêng nhé!',
+            'Bạn cũng có thể chạm vào các khung ảnh treo trên cây để xem rõ hơn.',
+            'Kéo chuột hoặc vuốt ngón tay để xoay ngắm cây thông 3D nhé ✨'
+        ];
+        let snowmanIdx = 0;
+        let snowmanTimer = null;
+
+        function startSnowmanSequence() {
+            hideSnowmanBubble();
+            clearTimeout(snowmanTimer);
+            snowmanTimer = setTimeout(() => {
+                showSnowmanLine(0);
+            }, 900);
         }
 
-        function stopMusic() {
-            isMusicPlaying = false;
-            clearTimeout(musicInterval);
-            document.getElementById('music-icon').className = 'fa-solid fa-volume-xmark';
+        function showSnowmanLine(index) {
+            const bubble = document.getElementById('snowman-bubble');
+            const textEl = document.getElementById('snowman-bubble-text');
+            if (!bubble || !textEl) return;
+            snowmanIdx = index % SNOWMAN_LINES.length;
+            textEl.textContent = SNOWMAN_LINES[snowmanIdx];
+            bubble.classList.remove('bubble-hidden');
+            bubble.classList.add('bubble-visible');
+            updateFloatingPositions();
         }
 
-        // ==========================================
-        // 4. CẢNH 3D THREE.JS (CÂY THÔNG, NGƯỜI TUYẾT, ẢNH, QUÀ)
-        // ==========================================
+        function cycleSnowmanMessage() {
+            showSnowmanLine(snowmanIdx + 1);
+            playTone(620, 0.08, 'sine', 0.04);
+        }
+
+        function hideSnowmanBubble() {
+            const bubble = document.getElementById('snowman-bubble');
+            if (!bubble) return;
+            bubble.classList.add('bubble-hidden');
+            bubble.classList.remove('bubble-visible');
+        }
+
+        // ==================== 6. CẢNH 3D THREE.JS ====================
+        let sceneReady = false;
         let scene, camera, renderer, controls;
-        let treeGroup, snowmanGroup, snowParticles;
-        let ledLights = [];
+        let treeGroup, starMesh, snowmanGroup, snowSystem;
+        let garlandBulbs = [];
         let photoMeshes = [];
-        let giftObjects = []; // Lưu thông tin chi tiết từng hộp quà 3D (nhóm, nắp hộp, nhãn 2D)
-        let is3DInitialized = false;
+        let giftItems = [];
+        let giftTagElements = [];
         const raycaster = new THREE.Raycaster();
-        const pointer = new THREE.Vector2();
+        const pointerNDC = new THREE.Vector2();
 
-        function initAndShow3DScene() {
-            const container = document.getElementById('scene-container');
-            const hud = document.getElementById('scene-hud');
-            const labelsLayer = document.getElementById('gift-labels-layer');
+        const GIFT_PALETTES = [
+            { box: 0xe11d48, lid: 0xbe123c, ribbon: 0xfde047 },
+            { box: 0x0d9488, lid: 0x0f766e, ribbon: 0xe2e8f0 },
+            { box: 0x2563eb, lid: 0x1d4ed8, ribbon: 0xfbbf24 },
+            { box: 0x9333ea, lid: 0x7e22ce, ribbon: 0xf472b6 },
+            { box: 0xd97706, lid: 0xb45309, ribbon: 0xffffff },
+            { box: 0xf43f5e, lid: 0xe11d48, ribbon: 0xfde68a }
+        ];
 
-            container.classList.remove('hidden');
-            hud.classList.remove('hidden');
-            hud.classList.add('flex');
-            labelsLayer.classList.remove('hidden');
-
-            setTimeout(() => {
-                container.classList.remove('opacity-0');
-            }, 50);
-
-            if (!is3DInitialized) {
-                setupThreeJS(container);
-                is3DInitialized = true;
-            } else {
-                refreshTreePhotos();
-                refreshGiftLabelsText();
-            }
-
-            // Tự động bật nhạc nền nhẹ nhàng khi mở khóa (nếu trình duyệt cho phép)
-            if (!isMusicPlaying) {
-                startMusic();
-            }
-
-            // Bắt đầu chuỗi hội thoại người tuyết giống video Dr.Gifter
-            startSnowmanGreetingSequence();
-        }
-
-        function setupThreeJS(container) {
-            // 1. Scene & Sương mù đêm đông
+        function initThreeScene() {
+            const container = document.getElementById('canvas-container');
             scene = new THREE.Scene();
-            scene.background = new THREE.Color(0x070b19);
-            scene.fog = new THREE.FogExp2(0x070b19, 0.032);
+            scene.fog = new THREE.FogExp2(0x071124, 0.032);
 
-            // 2. Camera
-            camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.1, 100);
-            camera.position.set(0, 4.2, 11.5);
+            camera = new THREE.PerspectiveCamera(46, container.clientWidth / Math.max(1, container.clientHeight), 0.1, 100);
+            camera.position.set(0, 2.3, 8.6);
 
-            // 3. Renderer
-            renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-            renderer.setSize(window.innerWidth, window.innerHeight);
-            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-            renderer.shadowMap.enabled = true;
-            renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+            renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+            renderer.setSize(container.clientWidth, container.clientHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+            renderer.toneMapping = THREE.ACESFilmicToneMapping;
+            renderer.toneMappingExposure = 1.15;
             container.appendChild(renderer.domElement);
 
-            // 4. OrbitControls (xoay mượt mà 360 độ)
             controls = new THREE.OrbitControls(camera, renderer.domElement);
             controls.enableDamping = true;
             controls.dampingFactor = 0.06;
-            controls.maxPolarAngle = Math.PI / 2 - 0.03; // Không xuyên xuống dưới mặt tuyết
-            controls.minDistance = 5;
-            controls.maxDistance = 18;
-            controls.target.set(0, 2.8, 0);
+            controls.minDistance = 4.5;
+            controls.maxDistance = 14;
+            controls.maxPolarAngle = Math.PI * 0.54;
+            controls.target.set(0, 1.45, 0);
+            controls.autoRotate = true;
+            controls.autoRotateSpeed = 0.65;
 
-            // 5. Ánh sáng
-            const ambientLight = new THREE.AmbientLight(0xbcd4ff, 0.65);
-            scene.add(ambientLight);
+            // Ánh sáng
+            const ambient = new THREE.AmbientLight(0xdbeafe, 0.85);
+            scene.add(ambient);
 
-            const moonLight = new THREE.DirectionalLight(0xfff4d6, 1.1);
-            moonLight.position.set(6, 12, 8);
-            moonLight.castShadow = true;
-            moonLight.shadow.mapSize.width = 1024;
-            moonLight.shadow.mapSize.height = 1024;
-            scene.add(moonLight);
+            const keyLight = new THREE.DirectionalLight(0xfffbeb, 1.35);
+            keyLight.position.set(5, 9, 6);
+            scene.add(keyLight);
 
-            // Ánh sáng vàng ấm từ ngôi sao đỉnh cây
-            const starLight = new THREE.PointLight(0xffd700, 1.8, 12);
-            starLight.position.set(0, 6.2, 0);
-            scene.add(starLight);
+            const rimLight = new THREE.DirectionalLight(0x7dd3fc, 0.75);
+            rimLight.position.set(-6, 4, -5);
+            scene.add(rimLight);
 
-            // 6. Mặt đất phủ tuyết & Ánh trăng tròn phía xa
-            const groundGeo = new THREE.CircleGeometry(28, 64);
+            const warmGlow = new THREE.PointLight(0xfbbf24, 1.4, 12);
+            warmGlow.position.set(0, 3.6, 1.5);
+            scene.add(warmGlow);
+
+            // Nền tuyết & cây thông nền
+            buildGroundAndBackdrop();
+
+            // Cây thông Noel 3D
+            treeGroup = new THREE.Group();
+            treeGroup.position.set(-0.35, -0.35, 0);
+            scene.add(treeGroup);
+            buildChristmasTree();
+            rebuildTreePhotoMeshes();
+
+            // Người tuyết
+            snowmanGroup = buildSnowman();
+            snowmanGroup.position.set(2.55, -0.75, 0.65);
+            snowmanGroup.rotation.y = -0.35;
+            scene.add(snowmanGroup);
+
+            // 6 hộp quà riêng biệt dưới gốc cây
+            buildSixGiftBoxes();
+
+            // Tuyết rơi
+            buildSnowfall();
+
+            // Sự kiện tương tác
+            renderer.domElement.addEventListener('pointerup', onCanvasPointerUp);
+            window.addEventListener('resize', handleResize);
+
+            sceneReady = true;
+            animateScene();
+        }
+
+        function buildGroundAndBackdrop() {
+            const groundGeo = new THREE.CircleGeometry(18, 48);
             const groundMat = new THREE.MeshStandardMaterial({
                 color: 0xe2e8f0,
                 roughness: 0.85,
@@ -957,594 +1431,592 @@
             });
             const ground = new THREE.Mesh(groundGeo, groundMat);
             ground.rotation.x = -Math.PI / 2;
-            ground.receiveShadow = true;
+            ground.position.y = -0.8;
             scene.add(ground);
 
-            // Mặt trăng tròn tỏa sáng trên bầu trời đêm
-            const moonGeo = new THREE.SphereGeometry(1.4, 32, 32);
-            const moonMat = new THREE.MeshBasicMaterial({ color: 0xfef08a });
-            const moon = new THREE.Mesh(moonGeo, moonMat);
-            moon.position.set(-7, 9, -18);
-            scene.add(moon);
-
-            // 7. Dựng Cây Thông Noel 3D
-            buildChristmasTree();
-
-            // 8. Dựng Người Tuyết dễ thương bên cạnh
-            buildSnowman();
-
-            // 9. Dựng Hộp Quà 3D dưới gốc cây
-            buildGiftBoxes();
-
-            // 10. Tuyết rơi 3D
-            build3DSnowfall();
-
-            // 11. Sự kiện Resize & Click/Tap vào vật thể 3D
-            window.addEventListener('resize', onWindowResize);
-            setupPointerInteraction(renderer.domElement);
-
-            // Bắt đầu vòng lặp render
-            animate3D();
+            // Vài cây thông nhỏ phía xa tạo chiều sâu
+            const pineMat = new THREE.MeshStandardMaterial({ color: 0x0f3d2e, roughness: 0.8 });
+            const coords = [
+                [-4.2, -0.8, -3.5, 0.85],
+                [-2.2, -0.8, -4.8, 1.15],
+                [1.8, -0.8, -4.5, 0.95],
+                [4.4, -0.8, -3.0, 0.8]
+            ];
+            coords.forEach(([x, y, z, s]) => {
+                const g = new THREE.Group();
+                for (let k = 0; k < 3; k++) {
+                    const cone = new THREE.Mesh(new THREE.ConeGeometry(1.1 - k * 0.25, 1.4, 10), pineMat);
+                    cone.position.y = 0.7 + k * 0.75;
+                    g.add(cone);
+                }
+                g.position.set(x, y, z);
+                g.scale.setScalar(s);
+                scene.add(g);
+            });
         }
 
         function buildChristmasTree() {
-            treeGroup = new THREE.Group();
-            scene.add(treeGroup);
+            // Xóa nội dung cũ nếu dựng lại cây thông
+            while (treeGroup.children.length > 0) {
+                treeGroup.remove(treeGroup.children[0]);
+            }
+            garlandBulbs = [];
 
-            // Thân cây
-            const trunkGeo = new THREE.CylinderGeometry(0.38, 0.52, 1.4, 16);
-            const trunkMat = new THREE.MeshStandardMaterial({ color: 0x4a2e1b, roughness: 0.9 });
-            const trunk = new THREE.Mesh(trunkGeo, trunkMat);
-            trunk.position.y = 0.7;
-            trunk.castShadow = true;
+            // Thân cây có vân vỏ gỗ ấm
+            const trunk = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.24, 0.38, 0.85, 20),
+                new THREE.MeshStandardMaterial({ color: 0x3b1808, roughness: 0.92, metalness: 0.04 })
+            );
+            trunk.position.y = 0.22;
             treeGroup.add(trunk);
 
-            // 4 tầng tán lá nón xếp chồng
+            // Chậu/đế tuyết nhỏ quanh gốc cây
+            const baseSnow = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.62, 0.78, 0.14, 24),
+                new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.78, metalness: 0.05 })
+            );
+            baseSnow.position.y = -0.14;
+            treeGroup.add(baseSnow);
+
+            // 7 tầng tán lá xanh tươi tắn, xòe nhiều lớp + tạo độ nhấp nhô tự nhiên cho từng đỉnh tán
+            const tierPalette = [0x0f7646, 0x138850, 0x169a5a, 0x19ab64, 0x1dbd6e, 0x22cf78, 0x29de82];
             const tiers = [
-                { radius: 2.3, height: 2.2, y: 2.0 },
-                { radius: 1.85, height: 2.0, y: 3.2 },
-                { radius: 1.4, height: 1.8, y: 4.3 },
-                { radius: 0.9, height: 1.5, y: 5.25 }
+                { r: 2.08, h: 1.25, y: 0.92, segs: 28, wobble: 0.11 },
+                { r: 1.82, h: 1.15, y: 1.48, segs: 26, wobble: 0.10 },
+                { r: 1.55, h: 1.08, y: 2.00, segs: 24, wobble: 0.09 },
+                { r: 1.28, h: 1.00, y: 2.48, segs: 22, wobble: 0.08 },
+                { r: 1.00, h: 0.92, y: 2.93, segs: 20, wobble: 0.07 },
+                { r: 0.74, h: 0.84, y: 3.35, segs: 18, wobble: 0.05 },
+                { r: 0.48, h: 0.76, y: 3.74, segs: 16, wobble: 0.04 }
             ];
 
-            const foliageMat = new THREE.MeshStandardMaterial({
-                color: 0x0f5132,
-                roughness: 0.75,
-                flatShading: true
-            });
+            tiers.forEach((t, tIdx) => {
+                const geo = new THREE.ConeGeometry(t.r, t.h, t.segs, 4, false);
+                const posAttr = geo.attributes.position;
+                for (let v = 0; v < posAttr.count; v++) {
+                    const vx = posAttr.getX(v);
+                    const vy = posAttr.getY(v);
+                    const vz = posAttr.getZ(v);
+                    const radialDist = Math.hypot(vx, vz);
+                    if (radialDist > 0.05) {
+                        const angle = Math.atan2(vz, vx);
+                        const wave = Math.sin(angle * 7 + tIdx * 1.3) * t.wobble + Math.cos(angle * 11 - tIdx) * (t.wobble * 0.45);
+                        const factor = Math.max(0.75, (radialDist + wave) / radialDist);
+                        posAttr.setX(v, vx * factor);
+                        posAttr.setZ(v, vz * factor);
+                        // Hơi rũ nhẹ mép cành lá xuống dưới tạo vẻ tự nhiên
+                        if (vy < -t.h * 0.35) {
+                            posAttr.setY(v, vy - Math.abs(wave) * 0.45);
+                        }
+                    }
+                }
+                geo.computeVertexNormals();
 
-            tiers.forEach((t) => {
-                const coneGeo = new THREE.ConeGeometry(t.radius, t.height, 24);
-                const cone = new THREE.Mesh(coneGeo, foliageMat);
+                const mat = new THREE.MeshStandardMaterial({
+                    color: tierPalette[tIdx % tierPalette.length],
+                    roughness: 0.62,
+                    metalness: 0.06,
+                    flatShading: false
+                });
+
+                const cone = new THREE.Mesh(geo, mat);
                 cone.position.y = t.y;
-                cone.castShadow = true;
-                cone.receiveShadow = true;
+                cone.rotation.y = tIdx * 0.42;
                 treeGroup.add(cone);
 
-                // Viền tuyết trắng nhẹ ở mép dưới mỗi tầng lá
-                const snowRimGeo = new THREE.TorusGeometry(t.radius * 0.96, 0.06, 8, 24);
-                const snowRimMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.5 });
-                const snowRim = new THREE.Mesh(snowRimGeo, snowRimMat);
-                snowRim.rotation.x = Math.PI / 2;
-                snowRim.position.y = t.y - t.height / 2 + 0.05;
-                treeGroup.add(snowRim);
+                // Viền tuyết mỏng lấp lánh trên một số mép tán lá
+                if (tIdx % 2 === 1) {
+                    const frostRing = new THREE.Mesh(
+                        new THREE.TorusGeometry(t.r * 0.74, 0.026, 8, 28),
+                        new THREE.MeshStandardMaterial({
+                            color: 0xe0f2fe,
+                            roughness: 0.45,
+                            metalness: 0.1,
+                            transparent: true,
+                            opacity: 0.65
+                        })
+                    );
+                    frostRing.rotation.x = Math.PI / 2 - 0.28;
+                    frostRing.position.y = t.y - t.h * 0.14;
+                    treeGroup.add(frostRing);
+                }
             });
 
-            // Ngôi sao vàng 5 cánh trên đỉnh cây
+            // Dải ruy băng kim tuyến vàng quấn xoắn quanh cây thông
+            const ribbonPoints = [];
+            const turns = 3.6;
+            const totalPts = 96;
+            for (let i = 0; i <= totalPts; i++) {
+                const u = i / totalPts;
+                const y = 0.58 + u * 3.22;
+                const radius = (1.88 * (1 - u * 0.78)) + 0.06;
+                const angle = u * Math.PI * 2 * turns;
+                ribbonPoints.push(new THREE.Vector3(Math.cos(angle) * radius, y, Math.sin(angle) * radius));
+            }
+            const ribbonCurve = new THREE.CatmullRomCurve3(ribbonPoints);
+            const tinselMesh = new THREE.Mesh(
+                new THREE.TubeGeometry(ribbonCurve, 110, 0.032, 8, false),
+                new THREE.MeshStandardMaterial({
+                    color: 0xfcd34d,
+                    emissive: 0xd97706,
+                    emissiveIntensity: 0.25,
+                    roughness: 0.25,
+                    metalness: 0.75
+                })
+            );
+            treeGroup.add(tinselMesh);
+            // Quả châu bóng & dây đèn nháy nhiều màu rực rỡ trên tán cây
+            const ornamentColors = [0xff2e55, 0xffd12e, 0x22d3ee, 0xffea38, 0xff5ca8, 0x4ade80, 0xfb923c];
+            for (let i = 0; i < 64; i++) {
+                const progress = i / 64;
+                const y = 0.65 + progress * 3.2;
+                const radius = (1.84 * (1 - progress * 0.76)) + 0.05;
+                const angle = i * 2.39996;
+                const colorHex = ornamentColors[i % ornamentColors.length];
+                const isBigOrnament = i % 4 === 0;
+
+                const bulb = new THREE.Mesh(
+                    new THREE.SphereGeometry(isBigOrnament ? 0.092 : 0.068, 14, 14),
+                    new THREE.MeshStandardMaterial({
+                        color: colorHex,
+                        emissive: colorHex,
+                        emissiveIntensity: isBigOrnament ? 0.35 : 1.15,
+                        roughness: isBigOrnament ? 0.2 : 0.12,
+                        metalness: isBigOrnament ? 0.65 : 0.2
+                    })
+                );
+                bulb.position.set(Math.cos(angle) * radius, y, Math.sin(angle) * radius);
+                treeGroup.add(bulb);
+
+                if (!isBigOrnament) {
+                    garlandBulbs.push({
+                        mesh: bulb,
+                        phase: i * 0.65,
+                        speed: 3.4 + (i % 5) * 0.75,
+                        baseIntensity: 1.25
+                    });
+                }
+            }
+
+            // Ngôi sao 5 cánh trên đỉnh cây thông
             const starShape = new THREE.Shape();
-            const outerR = 0.45, innerR = 0.2;
-            for (let i = 0; i < 10; i++) {
-                const r = i % 2 === 0 ? outerR : innerR;
-                const angle = (i * Math.PI) / 5 + Math.PI / 2;
-                const x = Math.cos(angle) * r;
-                const y = Math.sin(angle) * r;
-                if (i === 0) starShape.moveTo(x, y);
-                else starShape.lineTo(x, y);
+            const spikes = 5;
+            const outerR = 0.36;
+            const innerR = 0.16;
+            for (let s = 0; s < spikes * 2; s++) {
+                const r = s % 2 === 0 ? outerR : innerR;
+                const a = (s * Math.PI) / spikes - Math.PI / 2;
+                const sx = Math.cos(a) * r;
+                const sy = Math.sin(a) * r;
+                if (s === 0) starShape.moveTo(sx, sy);
+                else starShape.lineTo(sx, sy);
             }
             starShape.closePath();
 
-            const starGeo = new THREE.ExtrudeGeometry(starShape, { depth: 0.12, bevelEnabled: true, bevelThickness: 0.03, bevelSize: 0.03 });
-            starGeo.center();
-            const starMat = new THREE.MeshStandardMaterial({
-                color: 0xffd700,
-                emissive: 0xffaa00,
-                emissiveIntensity: 0.7,
-                metalness: 0.5,
-                roughness: 0.2
+            const starGeo = new THREE.ExtrudeGeometry(starShape, {
+                depth: 0.11,
+                bevelEnabled: true,
+                bevelSegments: 2,
+                steps: 1,
+                bevelSize: 0.03,
+                bevelThickness: 0.03
             });
-            const starMesh = new THREE.Mesh(starGeo, starMat);
-            starMesh.position.y = 6.2;
-            starMesh.name = 'starTop';
+            starGeo.center();
+
+            starMesh = new THREE.Mesh(
+                starGeo,
+                new THREE.MeshStandardMaterial({
+                    color: 0xfef08a,
+                    emissive: 0xf59e0b,
+                    emissiveIntensity: 0.85,
+                    roughness: 0.18,
+                    metalness: 0.75
+                })
+            );
+            starMesh.position.y = 4.34;
             treeGroup.add(starMesh);
-
-            // Dây đèn LED nhiều màu & Quả châu xoắn ốc quanh cây
-            const ledColors = [0xff2a5f, 0xffd700, 0x00f5d4, 0x38bdf8, 0xf97316];
-            ledLights = [];
-
-            for (let i = 0; i < 48; i++) {
-                const progress = i / 48;
-                const y = 1.2 + progress * 4.5;
-                const maxRadius = 2.25 * (1 - progress * 0.82);
-                const angle = progress * Math.PI * 10;
-
-                const color = ledColors[i % ledColors.length];
-                const bulbGeo = new THREE.SphereGeometry(0.085, 12, 12);
-                const bulbMat = new THREE.MeshStandardMaterial({
-                    color: color,
-                    emissive: color,
-                    emissiveIntensity: 0.9,
-                    roughness: 0.2
-                });
-                const bulb = new THREE.Mesh(bulbGeo, bulbMat);
-                bulb.position.set(Math.cos(angle) * maxRadius, y, Math.sin(angle) * maxRadius);
-                bulb.userData = { phase: i * 0.5, baseColor: color };
-                treeGroup.add(bulb);
-                ledLights.push(bulb);
-            }
-
-            // Treo 5 khung ảnh Polaroid quanh cây thông
-            buildTreePhotoFrames();
         }
 
-        function buildTreePhotoFrames() {
-            // Xóa khung cũ nếu có
-            photoMeshes.forEach(m => treeGroup.remove(m.parent));
+        const TREE_PHOTO_SLOTS = [
+            { pos: [1.12, 1.18, 1.15], rotY: 0.72 },
+            { pos: [-1.14, 1.56, 0.96], rotY: -0.82 },
+            { pos: [0.86, 2.02, -0.96], rotY: 2.38 },
+            { pos: [-0.84, 2.42, -0.78], rotY: -2.28 },
+            { pos: [0.68, 2.86, 0.64], rotY: 0.78 },
+            { pos: [-0.56, 3.24, 0.52], rotY: -0.75 }
+        ];
+
+        function rebuildTreePhotoMeshes() {
+            if (!treeGroup) return;
+            photoMeshes.forEach(mesh => {
+                if (mesh.parent) treeGroup.remove(mesh.parent);
+            });
             photoMeshes = [];
 
             const loader = new THREE.TextureLoader();
-            // 6 vị trí treo ảnh quanh cây thông
-            const positions = [
-                { y: 2.0, angle: 0.2, r: 2.28 },
-                { y: 2.6, angle: 1.25, r: 2.02 },
-                { y: 3.2, angle: 2.3, r: 1.78 },
-                { y: 2.2, angle: 3.35, r: 2.18 },
-                { y: 3.6, angle: 4.4, r: 1.62 },
-                { y: 4.2, angle: 5.45, r: 1.32 }
-            ];
+            loader.setCrossOrigin('anonymous');
 
-            positions.forEach((pos, idx) => {
-                const photoIndex = idx + 1; // photos[1..6]
-                const frameGroup = new THREE.Group();
+            TREE_PHOTO_SLOTS.forEach((slot, idx) => {
+                const photoIndex = idx + 1;
+                const holder = new THREE.Group();
+                holder.position.set(...slot.pos);
+                holder.rotation.y = slot.rotY;
 
-                // Khung viền trắng Polaroid
-                const borderGeo = new THREE.BoxGeometry(0.68, 0.82, 0.04);
-                const borderMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.4 });
-                const borderMesh = new THREE.Mesh(borderGeo, borderMat);
-                frameGroup.add(borderMesh);
-
-                // Mặt ảnh
-                const tex = loader.load(appConfig.photos[photoIndex]);
-                const picGeo = new THREE.PlaneGeometry(0.58, 0.58);
-                const picMat = new THREE.MeshBasicMaterial({ map: tex });
-                const picMesh = new THREE.Mesh(picGeo, picMat);
-                picMesh.position.set(0, 0.06, 0.025);
-                picMesh.userData = { type: 'photo', photoIndex: photoIndex };
-                borderMesh.userData = { type: 'photo', photoIndex: photoIndex };
-
-                frameGroup.add(picMesh);
-
-                // Vị trí quanh cây và hướng mặt ra ngoài
-                frameGroup.position.set(
-                    Math.cos(pos.angle) * pos.r,
-                    pos.y,
-                    Math.sin(pos.angle) * pos.r
+                // Khung viền trắng kiểu ảnh kỷ niệm
+                const frame = new THREE.Mesh(
+                    new THREE.BoxGeometry(0.68, 0.78, 0.04),
+                    new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.4 })
                 );
-                frameGroup.lookAt(
-                    Math.cos(pos.angle) * (pos.r + 2),
-                    pos.y,
-                    Math.sin(pos.angle) * (pos.r + 2)
+                holder.add(frame);
+
+                const imgMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+                const imgPlane = new THREE.Mesh(new THREE.PlaneGeometry(0.56, 0.56), imgMat);
+                imgPlane.position.set(0, 0.06, 0.025);
+                imgPlane.userData = { type: 'photo', index: photoIndex };
+                holder.add(imgPlane);
+
+                loader.load(
+                    config.photos[photoIndex],
+                    (tex) => {
+                        tex.encoding = THREE.sRGBEncoding;
+                        imgMat.map = tex;
+                        imgMat.needsUpdate = true;
+                    },
+                    undefined,
+                    () => {
+                        loader.load(DEFAULT_CONFIG.photos[photoIndex], (fallbackTex) => {
+                            fallbackTex.encoding = THREE.sRGBEncoding;
+                            imgMat.map = fallbackTex;
+                            imgMat.needsUpdate = true;
+                        });
+                    }
                 );
 
-                treeGroup.add(frameGroup);
-                photoMeshes.push(picMesh, borderMesh);
+                treeGroup.add(holder);
+                photoMeshes.push(imgPlane);
             });
-        }
-
-        function refreshTreePhotos() {
-            if (is3DInitialized) {
-                buildTreePhotoFrames();
-            }
         }
 
         function buildSnowman() {
-            snowmanGroup = new THREE.Group();
-            snowmanGroup.position.set(-2.7, 0, 1.3);
-            snowmanGroup.rotation.y = 0.45;
-            scene.add(snowmanGroup);
+            const g = new THREE.Group();
+            const snowMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.7 });
+            const darkMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.5 });
+            const carrotMat = new THREE.MeshStandardMaterial({ color: 0xf97316, roughness: 0.6 });
+            const scarfMat = new THREE.MeshStandardMaterial({ color: 0xe11d48, roughness: 0.65 });
 
-            const snowMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.6 });
+            const body = new THREE.Mesh(new THREE.SphereGeometry(0.56, 20, 20), snowMat);
+            body.position.y = 0.52;
+            g.add(body);
 
-            // Thân dưới
-            const bottom = new THREE.Mesh(new THREE.SphereGeometry(0.65, 24, 24), snowMat);
-            bottom.position.y = 0.55;
-            bottom.castShadow = true;
-            snowmanGroup.add(bottom);
+            const head = new THREE.Mesh(new THREE.SphereGeometry(0.38, 20, 20), snowMat);
+            head.position.y = 1.28;
+            g.add(head);
 
-            // Thân giữa
-            const middle = new THREE.Mesh(new THREE.SphereGeometry(0.48, 24, 24), snowMat);
-            middle.position.y = 1.42;
-            middle.castShadow = true;
-            snowmanGroup.add(middle);
-
-            // Đầu
-            const head = new THREE.Mesh(new THREE.SphereGeometry(0.36, 24, 24), snowMat);
-            head.position.y = 2.1;
-            head.castShadow = true;
-            snowmanGroup.add(head);
-
-            // Khăn quàng cổ đỏ
-            const scarfMat = new THREE.MeshStandardMaterial({ color: 0xe11d48, roughness: 0.7 });
-            const scarf = new THREE.Mesh(new THREE.TorusGeometry(0.34, 0.08, 12, 24), scarfMat);
+            const scarf = new THREE.Mesh(new THREE.TorusGeometry(0.34, 0.075, 10, 24), scarfMat);
             scarf.rotation.x = Math.PI / 2;
-            scarf.position.y = 1.78;
-            snowmanGroup.add(scarf);
+            scarf.position.y = 0.96;
+            g.add(scarf);
 
-            // Mắt đen & Mũi cà rốt cam
-            const eyeMat = new THREE.MeshBasicMaterial({ color: 0x0f172a });
-            const leftEye = new THREE.Mesh(new THREE.SphereGeometry(0.04, 8, 8), eyeMat);
-            leftEye.position.set(-0.12, 2.18, 0.32);
-            const rightEye = new THREE.Mesh(new THREE.SphereGeometry(0.04, 8, 8), eyeMat);
-            rightEye.position.set(0.12, 2.18, 0.32);
-            snowmanGroup.add(leftEye, rightEye);
-
-            const noseMat = new THREE.MeshStandardMaterial({ color: 0xf97316 });
-            const nose = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.25, 12), noseMat);
+            const nose = new THREE.Mesh(new THREE.ConeGeometry(0.065, 0.26, 12), carrotMat);
             nose.rotation.x = Math.PI / 2;
-            nose.position.set(0, 2.1, 0.44);
-            snowmanGroup.add(nose);
+            nose.position.set(0, 1.28, 0.42);
+            g.add(nose);
 
-            // Mũ chóp đen & viền đỏ
-            const hatMat = new THREE.MeshStandardMaterial({ color: 0x1e293b });
-            const hatBrim = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 0.05, 20), hatMat);
-            hatBrim.position.y = 2.42;
-            const hatTop = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.28, 0.42, 20), hatMat);
-            hatTop.position.y = 2.63;
-            const hatBand = new THREE.Mesh(new THREE.CylinderGeometry(0.29, 0.29, 0.08, 20), scarfMat);
-            hatBand.position.y = 2.48;
-            snowmanGroup.add(hatBrim, hatTop, hatBand);
+            [-0.13, 0.13].forEach(x => {
+                const eye = new THREE.Mesh(new THREE.SphereGeometry(0.045, 10, 10), darkMat);
+                eye.position.set(x, 1.38, 0.34);
+                g.add(eye);
+            });
+
+            // Mũ chóp nhỏ
+            const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.04, 18), darkMat);
+            brim.position.y = 1.62;
+            g.add(brim);
+
+            const topHat = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.26, 0.34, 18), darkMat);
+            topHat.position.y = 1.8;
+            g.add(topHat);
+
+            g.userData = { type: 'snowman' };
+            body.userData = { type: 'snowman' };
+            head.userData = { type: 'snowman' };
+            return g;
         }
 
-        function buildGiftBoxes() {
-            // Xóa hộp quà cũ và nhãn HTML cũ nếu có
-            giftObjects.forEach(item => {
-                scene.remove(item.group);
-                if (item.labelEl) item.labelEl.remove();
-            });
-            giftObjects = [];
-            const labelsLayer = document.getElementById('gift-labels-layer');
-            labelsLayer.innerHTML = '';
+        function buildSixGiftBoxes() {
+            const layer = document.getElementById('gift-labels-layer');
+            layer.innerHTML = '';
+            giftItems = [];
+            giftTagElements = [];
 
-            // 6 hộp quà đa dạng màu sắc, kích thước, vị trí xung quanh gốc cây
-            const giftsSpecs = [
-                { x: 1.45, z: 1.75, w: 0.78, h: 0.68, d: 0.78, color: 0xdc2626, ribbon: 0xfacc15, rotY: 0.35 },  // 1: Đỏ nhung - Nơ vàng
-                { x: 2.35, z: 0.55, w: 0.66, h: 0.62, d: 0.66, color: 0x059669, ribbon: 0xf43f5e, rotY: -0.4 },  // 2: Xanh ngọc lục bảo - Nơ đỏ
-                { x: 0.35, z: 2.35, w: 0.72, h: 0.56, d: 0.68, color: 0xeab308, ribbon: 0xffffff, rotY: 0.15 },  // 3: Vàng kim - Nơ trắng
-                { x: -1.15, z: 2.15, w: 0.64, h: 0.64, d: 0.64, color: 0xf472b6, ribbon: 0xfde047, rotY: 0.65 }, // 4: Hồng pastel - Nơ vàng
-                { x: -2.15, z: 0.35, w: 0.74, h: 0.60, d: 0.70, color: 0x1d4ed8, ribbon: 0xe2e8f0, rotY: -0.55 }, // 5: Xanh dương đậm - Nơ bạc
-                { x: 1.65, z: -1.35, w: 0.80, h: 0.72, d: 0.80, color: 0x7c3aed, ribbon: 0xfacc15, rotY: 0.8 }   // 6: Tím mộng mơ - Nơ vàng
+            const positions = [
+                [-1.65, -0.78, 1.45],
+                [-0.62, -0.78, 1.85],
+                [0.48, -0.78, 1.78],
+                [1.45, -0.78, 1.32],
+                [-1.35, -0.78, 0.25],
+                [1.15, -0.78, 0.15]
             ];
 
-            giftsSpecs.forEach((g, idx) => {
-                const group = new THREE.Group();
-                group.position.set(g.x, 0, g.z);
-                group.rotation.y = g.rotY;
+            positions.forEach((pos, idx) => {
+                const pal = GIFT_PALETTES[idx % GIFT_PALETTES.length];
+                const giftRoot = new THREE.Group();
+                giftRoot.position.set(...pos);
+                giftRoot.rotation.y = (idx - 2.5) * 0.22;
 
-                const boxMat = new THREE.MeshStandardMaterial({ color: g.color, roughness: 0.38, metalness: 0.1 });
-                const ribMat = new THREE.MeshStandardMaterial({ color: g.ribbon, metalness: 0.35, roughness: 0.25 });
+                const w = 0.56;
+                const h = 0.46;
+                const d = 0.56;
 
-                // Thân hộp quà
-                const bodyH = g.h * 0.78;
-                const bodyMesh = new THREE.Mesh(new THREE.BoxGeometry(g.w, bodyH, g.d), boxMat);
-                bodyMesh.position.y = bodyH / 2;
-                bodyMesh.castShadow = true;
-                bodyMesh.receiveShadow = true;
-                bodyMesh.userData = { type: 'gift', giftIndex: idx };
+                const boxMat = new THREE.MeshStandardMaterial({ color: pal.box, roughness: 0.42, metalness: 0.15 });
+                const ribbonMat = new THREE.MeshStandardMaterial({ color: pal.ribbon, roughness: 0.3, metalness: 0.45 });
 
-                // Dây ruy băng thân hộp
-                const ribW = Math.min(g.w, g.d) * 0.18;
-                const bRib1 = new THREE.Mesh(new THREE.BoxGeometry(g.w + 0.02, bodyH + 0.01, ribW), ribMat);
-                bRib1.position.y = bodyH / 2;
-                const bRib2 = new THREE.Mesh(new THREE.BoxGeometry(ribW, bodyH + 0.01, g.d + 0.02), ribMat);
-                bRib2.position.y = bodyH / 2;
-                bRib1.userData = { type: 'gift', giftIndex: idx };
-                bRib2.userData = { type: 'gift', giftIndex: idx };
+                const bodyMesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), boxMat);
+                bodyMesh.position.y = h / 2;
+                bodyMesh.userData = { type: 'gift', index: idx };
+                giftRoot.add(bodyMesh);
 
-                // Nhóm nắp hộp (để tạo hiệu ứng bật mở nắp khi bấm vào)
-                const lidGroup = new THREE.Group();
-                const lidH = g.h * 0.24;
-                lidGroup.position.set(0, bodyH, 0);
+                // Dải ruy băng trên thân hộp
+                const r1 = new THREE.Mesh(new THREE.BoxGeometry(w + 0.02, h, 0.09), ribbonMat);
+                r1.position.y = h / 2;
+                r1.userData = { type: 'gift', index: idx };
+                giftRoot.add(r1);
 
-                const lidMesh = new THREE.Mesh(new THREE.BoxGeometry(g.w + 0.06, lidH, g.d + 0.06), boxMat);
-                lidMesh.position.y = lidH / 2;
-                lidMesh.castShadow = true;
-                lidMesh.userData = { type: 'gift', giftIndex: idx };
+                const r2 = new THREE.Mesh(new THREE.BoxGeometry(0.09, h, d + 0.02), ribbonMat);
+                r2.position.y = h / 2;
+                r2.userData = { type: 'gift', index: idx };
+                giftRoot.add(r2);
 
-                const lRib1 = new THREE.Mesh(new THREE.BoxGeometry(g.w + 0.08, lidH + 0.02, ribW), ribMat);
-                lRib1.position.y = lidH / 2;
-                const lRib2 = new THREE.Mesh(new THREE.BoxGeometry(ribW, lidH + 0.02, g.d + 0.08), ribMat);
-                lRib2.position.y = lidH / 2;
+                // Nắp hộp có bản lề
+                const lidPivot = new THREE.Group();
+                lidPivot.position.set(0, h, -d / 2);
 
-                // Nơ trang trí trên đỉnh nắp hộp
-                const bow1 = new THREE.Mesh(new THREE.TorusGeometry(ribW * 0.9, ribW * 0.25, 8, 16), ribMat);
-                bow1.position.set(-ribW * 0.6, lidH + ribW * 0.45, 0);
-                bow1.rotation.y = 0.4;
-                const bow2 = new THREE.Mesh(new THREE.TorusGeometry(ribW * 0.9, ribW * 0.25, 8, 16), ribMat);
-                bow2.position.set(ribW * 0.6, lidH + ribW * 0.45, 0);
-                bow2.rotation.y = -0.4;
+                const lidMesh = new THREE.Mesh(
+                    new THREE.BoxGeometry(w + 0.06, 0.11, d + 0.06),
+                    new THREE.MeshStandardMaterial({ color: pal.lid, roughness: 0.4, metalness: 0.18 })
+                );
+                lidMesh.position.set(0, 0.055, d / 2);
+                lidMesh.userData = { type: 'gift', index: idx };
+                lidPivot.add(lidMesh);
 
-                lRib1.userData = { type: 'gift', giftIndex: idx };
-                lRib2.userData = { type: 'gift', giftIndex: idx };
-                bow1.userData = { type: 'gift', giftIndex: idx };
-                bow2.userData = { type: 'gift', giftIndex: idx };
+                const lidRibbon = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.125, d + 0.08), ribbonMat);
+                lidRibbon.position.set(0, 0.06, d / 2);
+                lidRibbon.userData = { type: 'gift', index: idx };
+                lidPivot.add(lidRibbon);
 
-                lidGroup.add(lidMesh, lRib1, lRib2, bow1, bow2);
-                group.add(bodyMesh, bRib1, bRib2, lidGroup);
-                scene.add(group);
+                const bow = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.032, 8, 16), ribbonMat);
+                bow.position.set(0, 0.14, d / 2);
+                bow.userData = { type: 'gift', index: idx };
+                lidPivot.add(bow);
 
-                // Tạo nhãn HTML nổi phía trên hộp quà
-                const labelEl = document.createElement('button');
-                labelEl.className = 'gift-label';
-                labelEl.innerHTML = `<i class="fa-solid fa-gift text-amber-400 mr-1"></i><span>${idx + 1}. ${appConfig.gifts[idx].title}</span>`;
-                labelEl.onclick = (e) => {
-                    e.stopPropagation();
-                    triggerGiftOpen(idx);
-                };
-                labelsLayer.appendChild(labelEl);
+                giftRoot.add(lidPivot);
+                scene.add(giftRoot);
 
-                giftObjects.push({
-                    index: idx,
-                    group: group,
-                    lidGroup: lidGroup,
-                    meshes: [bodyMesh, bRib1, bRib2, lidMesh, lRib1, lRib2, bow1, bow2],
-                    labelEl: labelEl,
-                    height: g.h,
-                    phase: idx * 0.9,
-                    openAnimProgress: 0, // 0 = đóng, 1 = mở nắp
+                giftItems.push({
+                    root: giftRoot,
+                    lidPivot: lidPivot,
+                    openProgress: 0,
                     targetOpen: 0
                 });
+
+                // Nhãn nổi Liquid Glass trên từng hộp quà
+                const tagBtn = document.createElement('button');
+                tagBtn.type = 'button';
+                tagBtn.className = 'gift-float-tag pointer-events-auto liquid-pill px-2.5 py-1 rounded-full text-[11px] font-semibold text-white flex items-center gap-1.5 fixed';
+                tagBtn.onclick = () => openGiftModal(idx);
+                layer.appendChild(tagBtn);
+                giftTagElements.push(tagBtn);
+            });
+
+            refreshGiftTagsUI();
+        }
+
+        function refreshGiftTagsUI() {
+            const total = config.gifts.length;
+            document.getElementById('gifts-progress-pill').textContent = `Quà ${openedGifts.size}/${total}`;
+
+            giftTagElements.forEach((btn, idx) => {
+                const isOpened = openedGifts.has(idx);
+                const shortTitle = config.gifts[idx]?.title || `Quà ${idx + 1}`;
+                btn.innerHTML = isOpened
+                    ? `<i class="fa-solid fa-circle-check text-emerald-300"></i><span>${idx + 1}. ${shortTitle}</span>`
+                    : `<i class="fa-solid fa-gift text-amber-300"></i><span>${idx + 1}. ${shortTitle}</span>`;
             });
         }
 
-        function refreshGiftLabelsText() {
-            giftObjects.forEach((item, idx) => {
-                const isOpened = openedGiftsSet.has(idx);
-                item.labelEl.classList.toggle('opened', isOpened);
-                const iconHtml = isOpened
-                    ? `<i class="fa-solid fa-circle-check text-emerald-400 mr-1"></i>`
-                    : `<i class="fa-solid fa-gift text-amber-400 mr-1"></i>`;
-                item.labelEl.innerHTML = `${iconHtml}<span>${idx + 1}. ${appConfig.gifts[idx].title}</span>`;
-            });
-            document.getElementById('opened-gifts-count').textContent = openedGiftsSet.size;
-        }
-
-        function triggerGiftOpen(idx) {
-            playUnlockChime();
-            const item = giftObjects[idx];
-            if (item) {
-                item.targetOpen = 1;
-            }
-            // Nếu là hộp quà cuối cùng (Hộp 6), kích hoạt pháo hoa & tim bay rực rỡ
-            if (idx === 5) {
-                launchCelebrationEffects();
-            }
-            setTimeout(() => {
-                openGiftLetter(idx);
-            }, 220);
-        }
-
-        function build3DSnowfall() {
-            const count = 900;
-            const positions = new Float32Array(count * 3);
-            for (let i = 0; i < count * 3; i += 3) {
-                positions[i] = (Math.random() - 0.5) * 32;
-                positions[i + 1] = Math.random() * 18;
-                positions[i + 2] = (Math.random() - 0.5) * 32;
+        function buildSnowfall() {
+            const count = 420;
+            const pos = new Float32Array(count * 3);
+            for (let i = 0; i < count; i++) {
+                pos[i * 3] = (Math.random() - 0.5) * 16;
+                pos[i * 3 + 1] = Math.random() * 10;
+                pos[i * 3 + 2] = (Math.random() - 0.5) * 16;
             }
             const geo = new THREE.BufferGeometry();
-            geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+            geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
             const mat = new THREE.PointsMaterial({
                 color: 0xffffff,
-                size: 0.14,
+                size: 0.085,
                 transparent: true,
-                opacity: 0.85
+                opacity: 0.82
             });
-            snowParticles = new THREE.Points(geo, mat);
-            scene.add(snowParticles);
+            snowSystem = new THREE.Points(geo, mat);
+            scene.add(snowSystem);
         }
 
-        // Xử lý chạm/click lên vật thể 3D (Raycaster)
-        function setupPointerInteraction(domElement) {
-            let downX = 0, downY = 0;
+        function onCanvasPointerUp(event) {
+            if (!camera || !scene) return;
+            const rect = renderer.domElement.getBoundingClientRect();
+            pointerNDC.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+            pointerNDC.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
 
-            domElement.addEventListener('pointerdown', (e) => {
-                downX = e.clientX;
-                downY = e.clientY;
-            });
+            raycaster.setFromCamera(pointerNDC, camera);
 
-            domElement.addEventListener('pointerup', (e) => {
-                // Phân biệt thao tác xoay camera với thao tác bấm chọn vật thể
-                const dist = Math.hypot(e.clientX - downX, e.clientY - downY);
-                if (dist > 8) return;
-
-                const rect = domElement.getBoundingClientRect();
-                pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
-                pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
-
-                raycaster.setFromCamera(pointer, camera);
-                const allGiftMeshes = giftObjects.flatMap(g => g.meshes);
-                const targets = [...photoMeshes, ...allGiftMeshes];
-                const intersects = raycaster.intersectObjects(targets, false);
-
-                if (intersects.length > 0) {
-                    const hit = intersects[0].object;
-                    if (hit.userData.type === 'photo') {
-                        playClickTone(880);
-                        openPhotoModal(hit.userData.photoIndex);
-                    } else if (hit.userData.type === 'gift') {
-                        triggerGiftOpen(hit.userData.giftIndex);
-                    }
+            // Kiểm tra bấm vào ảnh trên cây
+            const photoHits = raycaster.intersectObjects(photoMeshes, false);
+            if (photoHits.length > 0) {
+                const idx = photoHits[0].object.userData.index;
+                if (typeof idx === 'number') {
+                    openPhotoModal(idx);
+                    return;
                 }
-            });
-        }
-
-        function onWindowResize() {
-            if (!camera || !renderer) return;
-            camera.aspect = window.innerWidth / window.innerHeight;
-            camera.updateProjectionMatrix();
-            renderer.setSize(window.innerWidth, window.innerHeight);
-        }
-
-        function resetCameraView() {
-            if (!camera || !controls) return;
-            camera.position.set(0, 4.2, 11.5);
-            controls.target.set(0, 2.8, 0);
-            controls.update();
-        }
-
-        const clock = new THREE.Clock();
-        function animate3D() {
-            requestAnimationFrame(animate3D);
-            const elapsed = clock.getElapsedTime();
-
-            // Xoay nhẹ cây thông & ngôi sao
-            if (treeGroup) {
-                treeGroup.rotation.y = Math.sin(elapsed * 0.25) * 0.35 + elapsed * 0.12;
-                const star = treeGroup.getObjectByName('starTop');
-                if (star) star.rotation.y = elapsed * 1.5;
             }
 
-            // Đèn LED nhấp nháy
-            ledLights.forEach((bulb) => {
-                const pulse = 0.5 + 0.5 * Math.sin(elapsed * 4 + bulb.userData.phase);
-                bulb.material.emissiveIntensity = 0.3 + pulse * 1.1;
+            // Kiểm tra bấm vào 6 hộp quà
+            const giftMeshes = [];
+            giftItems.forEach(item => {
+                item.root.traverse(child => {
+                    if (child.isMesh && child.userData.type === 'gift') {
+                        giftMeshes.push(child);
+                    }
+                });
             });
+            const giftHits = raycaster.intersectObjects(giftMeshes, false);
+            if (giftHits.length > 0) {
+                const giftIdx = giftHits[0].object.userData.index;
+                if (typeof giftIdx === 'number') {
+                    openGiftModal(giftIdx);
+                    return;
+                }
+            }
 
-            // Người tuyết lắc lư dễ thương
+            // Kiểm tra bấm vào người tuyết
             if (snowmanGroup) {
-                snowmanGroup.rotation.z = Math.sin(elapsed * 2.2) * 0.05;
-                updateSnowmanBubblePosition();
+                const snowHits = raycaster.intersectObjects(snowmanGroup.children, true);
+                if (snowHits.length > 0) {
+                    cycleSnowmanMessage();
+                }
             }
+        }
 
-            // Hộp quà nhún nhảy nhẹ & hiệu ứng mở nắp + cập nhật vị trí nhãn nổi 2D
-            giftObjects.forEach((item) => {
-                const isOpened = openedGiftsSet.has(item.index);
-                const bounce = isOpened ? 0 : Math.abs(Math.sin(elapsed * 2.6 + item.phase)) * 0.07;
-                item.group.position.y = bounce;
+        function projectToScreen(vec3) {
+            const v = vec3.clone().project(camera);
+            const rect = renderer.domElement.getBoundingClientRect();
+            return {
+                x: (v.x * 0.5 + 0.5) * rect.width,
+                y: (-v.y * 0.5 + 0.5) * rect.height,
+                visible: v.z < 1
+            };
+        }
 
-                // Nội suy hiệu ứng bật nắp hộp quà
-                item.openAnimProgress += (item.targetOpen - item.openAnimProgress) * 0.12;
-                item.lidGroup.rotation.x = -item.openAnimProgress * 0.65;
-                item.lidGroup.position.y = item.height * 0.78 + item.openAnimProgress * 0.18;
-                item.lidGroup.position.z = -item.openAnimProgress * 0.15;
+        function updateFloatingPositions() {
+            if (!sceneReady || !camera || !renderer) return;
 
-                // Chiếu tọa độ đỉnh hộp quà sang tọa độ màn hình 2D
-                if (item.labelEl && camera) {
-                    const worldPos = new THREE.Vector3();
-                    item.group.getWorldPosition(worldPos);
-                    worldPos.y += item.height + 0.35;
-                    worldPos.project(camera);
-
-                    if (worldPos.z < 1) {
-                        const sx = (worldPos.x * 0.5 + 0.5) * window.innerWidth;
-                        const sy = (-(worldPos.y * 0.5) + 0.5) * window.innerHeight;
-                        item.labelEl.style.display = 'block';
-                        item.labelEl.style.left = `${sx}px`;
-                        item.labelEl.style.top = `${sy}px`;
-                    } else {
-                        item.labelEl.style.display = 'none';
-                    }
+            // Cập nhật nhãn 6 hộp quà
+            giftItems.forEach((item, idx) => {
+                const el = giftTagElements[idx];
+                if (!el) return;
+                const worldPos = new THREE.Vector3();
+                item.root.getWorldPosition(worldPos);
+                worldPos.y += 0.72;
+                const scr = projectToScreen(worldPos);
+                if (scr.visible && scr.x >= 0 && scr.x <= window.innerWidth && scr.y >= 0 && scr.y <= window.innerHeight) {
+                    el.style.display = 'flex';
+                    el.style.left = `${scr.x}px`;
+                    el.style.top = `${scr.y}px`;
+                } else {
+                    el.style.display = 'none';
                 }
             });
 
-            // Tuyết rơi 3D
-            if (snowParticles) {
-                const pos = snowParticles.geometry.attributes.position.array;
-                for (let i = 1; i < pos.length; i += 3) {
-                    pos[i] -= 0.035;
-                    if (pos[i] < 0) pos[i] = 18;
-                }
-                snowParticles.geometry.attributes.position.needsUpdate = true;
-                snowParticles.rotation.y = elapsed * 0.03;
+            // Cập nhật bong bóng người tuyết
+            const bubble = document.getElementById('snowman-bubble');
+            if (bubble && snowmanGroup && !bubble.classList.contains('bubble-hidden')) {
+                const headPos = new THREE.Vector3();
+                snowmanGroup.getWorldPosition(headPos);
+                headPos.y += 2.15;
+                const scr = projectToScreen(headPos);
+                const clampedX = Math.max(130, Math.min(window.innerWidth - 130, scr.x));
+                const clampedY = Math.max(115, Math.min(window.innerHeight - 90, scr.y));
+                bubble.style.left = `${clampedX}px`;
+                bubble.style.top = `${clampedY}px`;
             }
+        }
+
+        let animFrameId = null;
+        function animateScene() {
+            animFrameId = requestAnimationFrame(animateScene);
 
             if (controls) controls.update();
-            if (renderer && scene && camera) renderer.render(scene, camera);
+
+            const nowSec = performance.now() * 0.001;
+
+            if (starMesh) {
+                starMesh.rotation.y += 0.022;
+            // Đèn nháy trên cây thông nhấp nháy sống động theo từng nhịp
+            garlandBulbs.forEach(item => {
+                const wave = Math.sin(nowSec * (item.speed || 4.0) + item.phase);
+                const blink = wave > 0.25 ? 1.45 : (wave > -0.35 ? 0.55 : 0.08);
+                item.mesh.material.emissiveIntensity = item.baseIntensity * blink;
+                const scaleFactor = wave > 0.25 ? 1.22 : 0.92;
+                item.mesh.scale.setScalar(scaleFactor);
+            });
+
+            // Mở nắp mượt mà cho các hộp quà đã mở
+            giftItems.forEach(item => {
+                item.openProgress += (item.targetOpen - item.openProgress) * 0.12;
+                item.lidPivot.rotation.x = -item.openProgress * 1.15;
+                item.lidPivot.position.y = 0.46 + item.openProgress * 0.14;
+            });
+
+            // Tuyết rơi nhẹ
+            if (snowSystem) {
+                const arr = snowSystem.geometry.attributes.position.array;
+                for (let i = 0; i < arr.length; i += 3) {
+                    arr[i + 1] -= 0.018;
+                    arr[i] += Math.sin(performance.now() * 0.001 + i) * 0.004;
+                    if (arr[i + 1] < -0.9) {
+                        arr[i + 1] = 8.5;
+                    }
+                }
+                snowSystem.geometry.attributes.position.needsUpdate = true;
+            }
+
+            renderer.render(scene, camera);
+            updateFloatingPositions();
         }
 
-        // ==========================================
-        // 5. CHUỖI HỘI THOẠI NGƯỜI TUYẾT (NHƯ CODE TRONG VIDEO)
-        // ==========================================
-        let snowmanGreetingTimer = null;
-        let isSnowmanBubbleDismissed = false;
-        let snowmanMessageIndex = 0;
-
-        const SNOWMAN_MESSAGES = [
-            'Xin chào! Giáng sinh an lành nhé 🎄',
-            'Có 6 hộp quà dưới gốc cây, mỗi hộp là một lời chúc riêng đó! 🎁',
-            'Thử bấm vào các tấm ảnh treo trên cây xem sao! 📸',
-            'Mở hộp quà số 6 để xem điều bất ngờ cuối cùng nhé ✨'
-        ];
-
-        function startSnowmanGreetingSequence() {
-            if (!isLockScreenUnlocked) return;
-            isSnowmanBubbleDismissed = false;
-            snowmanMessageIndex = 0;
-            clearTimeout(snowmanGreetingTimer);
-
-            snowmanGreetingTimer = setTimeout(() => {
-                if (isSnowmanBubbleDismissed || !isLockScreenUnlocked) return;
-                showNextSnowmanMessage();
-            }, 1000);
+        function handleResize() {
+            const container = document.getElementById('canvas-container');
+            if (!container || !camera || !renderer) return;
+            const w = container.clientWidth;
+            const h = Math.max(1, container.clientHeight);
+            camera.aspect = w / h;
+            camera.updateProjectionMatrix();
+            renderer.setSize(w, h);
         }
 
-        function showNextSnowmanMessage() {
-            if (isSnowmanBubbleDismissed || !isLockScreenUnlocked) return;
-            const bubble = document.getElementById('snowman-bubble');
-            const textEl = document.getElementById('snowman-text');
+        // ==================== 7. MODAL ẢNH & THƯ 6 HỘP QUÀ ====================
+        function openPhotoModal(photoIdx) {
+            const safeIdx = Math.max(1, Math.min(6, photoIdx));
+            document.getElementById('photo-modal-badge').textContent = `Ảnh treo cây ${safeIdx}/6`;
+            document.getElementById('photo-modal-img').src = config.photos[safeIdx];
+            document.getElementById('photo-modal-caption').textContent = config.captions[safeIdx - 1] || 'Merry Christmas';
 
-            textEl.textContent = SNOWMAN_MESSAGES[snowmanMessageIndex];
-            bubble.classList.remove('hidden');
-
-            snowmanMessageIndex = (snowmanMessageIndex + 1) % SNOWMAN_MESSAGES.length;
-            snowmanGreetingTimer = setTimeout(showNextSnowmanMessage, 5500);
-        }
-
-        function dismissSnowmanBubble() {
-            isSnowmanBubbleDismissed = true;
-            clearTimeout(snowmanGreetingTimer);
-            document.getElementById('snowman-bubble').classList.add('hidden');
-        }
-
-        function updateSnowmanBubblePosition() {
-            const bubble = document.getElementById('snowman-bubble');
-            if (bubble.classList.contains('hidden') || !snowmanGroup || !camera) return;
-
-            // Chiếu tọa độ đầu người tuyết lên màn hình 2D
-            const headPos = new THREE.Vector3(-2.7, 2.8, 1.3);
-            headPos.project(camera);
-
-            const x = (headPos.x * 0.5 + 0.5) * window.innerWidth;
-            const y = (-(headPos.y * 0.5) + 0.5) * window.innerHeight;
-
-            // Giới hạn trong khung nhìn màn hình để không bị tràn
-            const clampedX = Math.max(12, Math.min(window.innerWidth - 225, x - 20));
-            const clampedY = Math.max(75, Math.min(window.innerHeight - 130, y - 65));
-
-            bubble.style.left = `${clampedX}px`;
-            bubble.style.top = `${clampedY}px`;
-            bubble.style.bottom = 'auto';
-        }
-
-        // ==========================================
-        // 6. CÁC MODAL: XEM ẢNH, THƯ CHÚC & TÙY CHỈNH
-        // ==========================================
-        function openPhotoModal(index) {
             const modal = document.getElementById('photo-modal');
-            document.getElementById('modal-photo-img').src = appConfig.photos[index];
-            document.getElementById('modal-photo-caption').textContent = appConfig.captions[index] || 'Khoảnh khắc Giáng sinh ✨';
-
             modal.classList.remove('hidden');
             modal.classList.add('flex');
+            playTone(660, 0.08, 'sine', 0.04);
         }
 
         function closePhotoModal() {
@@ -1553,177 +2025,103 @@
             modal.classList.remove('flex');
         }
 
-        // Đóng modal ảnh khi bấm ra nền ngoài
-        document.getElementById('photo-modal').addEventListener('click', (e) => {
-            if (e.target.id === 'photo-modal') closePhotoModal();
-        });
+        let typewriterTimer = null;
 
-        let typingTimer = null;
-        function openGiftLetter(index) {
-            activeGiftIndex = index;
-            openedGiftsSet.add(index);
-            refreshGiftLabelsText();
-
-            const giftData = appConfig.gifts[index];
-            const modal = document.getElementById('letter-modal');
-            document.getElementById('letter-badge').textContent = `Hộp quà ${index + 1}/6`;
-            document.getElementById('letter-title').textContent = `${giftData.title} 🎄`;
-
-            const nextBtn = document.getElementById('next-gift-btn');
-            if (index === 5) {
-                nextBtn.innerHTML = `<span>Xem lại từ hộp 1</span><i class="fa-solid fa-rotate-right"></i>`;
-            } else {
-                nextBtn.innerHTML = `<span>Mở hộp tiếp theo (${index + 2}/6)</span><i class="fa-solid fa-arrow-right"></i>`;
+        function openGiftModal(idx) {
+            currentGiftIdx = Math.max(0, Math.min(5, idx));
+            openedGifts.add(currentGiftIdx);
+            if (giftItems[currentGiftIdx]) {
+                giftItems[currentGiftIdx].targetOpen = 1;
             }
+            refreshGiftTagsUI();
 
-            const bodyEl = document.getElementById('letter-body');
+            const gift = config.gifts[currentGiftIdx];
+            document.getElementById('letter-gift-tag').textContent = `Hộp quà ${currentGiftIdx + 1}/6`;
+            document.getElementById('letter-gift-theme').textContent = gift.theme || '';
+            document.getElementById('letter-title').textContent = gift.title;
+            document.getElementById('letter-counter').textContent = `${currentGiftIdx + 1} / 6`;
 
+            const modal = document.getElementById('letter-modal');
             modal.classList.remove('hidden');
             modal.classList.add('flex');
 
-            // Hiệu ứng gõ chữ lãng mạn
-            clearInterval(typingTimer);
-            bodyEl.textContent = '';
-            bodyEl.classList.add('typing-cursor');
-            const fullText = giftData.body;
-            let idx = 0;
+            runTypewriter(gift.body || '');
+            playTone(587.33 + currentGiftIdx * 55, 0.12, 'triangle', 0.05);
 
-            typingTimer = setInterval(() => {
-                if (idx < fullText.length) {
-                    bodyEl.textContent += fullText.charAt(idx);
-                    idx++;
-                } else {
-                    clearInterval(typingTimer);
-                    bodyEl.classList.remove('typing-cursor');
-                }
-            }, 24);
+            // Hiệu ứng chúc mừng đặc biệt ở hộp quà cuối (6/6)
+            if (currentGiftIdx === 5) {
+                spawnCelebrationBurst();
+            }
         }
 
-        function openNextGift() {
-            const nextIdx = (activeGiftIndex + 1) % 6;
-            triggerGiftOpen(nextIdx);
+        function runTypewriter(fullText) {
+            clearInterval(typewriterTimer);
+            const target = document.getElementById('letter-typed-text');
+            const cursor = document.getElementById('letter-cursor');
+            target.textContent = '';
+            cursor.classList.remove('hidden');
+
+            let i = 0;
+            typewriterTimer = setInterval(() => {
+                target.textContent += fullText.charAt(i);
+                i++;
+                if (i >= fullText.length) {
+                    clearInterval(typewriterTimer);
+                    cursor.classList.add('hidden');
+                }
+            }, 22);
+        }
+
+        function stepGiftLetter(delta) {
+            const next = (currentGiftIdx + delta + 6) % 6;
+            openGiftModal(next);
         }
 
         function closeLetterModal() {
-            clearInterval(typingTimer);
+            clearInterval(typewriterTimer);
             const modal = document.getElementById('letter-modal');
             modal.classList.add('hidden');
             modal.classList.remove('flex');
         }
 
-        // Hiệu ứng pháo hoa & tim bay rực rỡ khi mở Hộp quà 6
-        function launchCelebrationEffects() {
-            const canvas = document.getElementById('celebration-canvas');
-            const ctx = canvas.getContext('2d');
-            canvas.width = window.innerWidth;
-            canvas.height = window.innerHeight;
-
-            const particles = [];
-            const colors = ['#f43f5e', '#fbbf24', '#34d399', '#38bdf8', '#c084fc', '#fb7185'];
-            const symbols = ['❤️', '✨', '🎄', '💖', '⭐'];
-
-            for (let i = 0; i < 85; i++) {
-                const angle = Math.random() * Math.PI * 2;
-                const speed = Math.random() * 7 + 2.5;
-                particles.push({
-                    x: canvas.width / 2 + (Math.random() - 0.5) * 160,
-                    y: canvas.height * 0.55,
-                    vx: Math.cos(angle) * speed,
-                    vy: Math.sin(angle) * speed - 3.5,
-                    size: Math.random() * 6 + 4,
-                    color: colors[i % colors.length],
-                    symbol: i % 3 === 0 ? symbols[i % symbols.length] : null,
-                    alpha: 1,
-                    gravity: 0.14
-                });
+        function spawnCelebrationBurst() {
+            const symbols = ['✨', '❄️', '💛', '🎄', '🌟'];
+            for (let i = 0; i < 18; i++) {
+                const el = document.createElement('div');
+                el.className = 'celebrate-item text-xl sm:text-2xl';
+                el.textContent = symbols[i % symbols.length];
+                el.style.left = `${8 + Math.random() * 84}%`;
+                el.style.animationDuration = `${2.2 + Math.random() * 1.6}s`;
+                el.style.animationDelay = `${Math.random() * 0.45}s`;
+                document.body.appendChild(el);
+                setTimeout(() => el.remove(), 4200);
             }
-
-            function animateCelebration() {
-                ctx.clearRect(0, 0, canvas.width, canvas.height);
-                let alive = false;
-
-                particles.forEach((p) => {
-                    if (p.alpha <= 0.02) return;
-                    alive = true;
-                    p.x += p.vx;
-                    p.y += p.vy;
-                    p.vy += p.gravity;
-                    p.alpha -= 0.013;
-
-                    ctx.save();
-                    ctx.globalAlpha = Math.max(0, p.alpha);
-                    if (p.symbol) {
-                        ctx.font = `${p.size * 2.4}px sans-serif`;
-                        ctx.fillText(p.symbol, p.x, p.y);
-                    } else {
-                        ctx.fillStyle = p.color;
-                        ctx.beginPath();
-                        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
-                        ctx.fill();
-                    }
-                    ctx.restore();
-                });
-
-                if (alive) {
-                    requestAnimationFrame(animateCelebration);
-                } else {
-                    ctx.clearRect(0, 0, canvas.width, canvas.height);
-                }
-            }
-            animateCelebration();
         }
 
-        // Quản lý Tùy chỉnh Thiệp
-        let tempPhotos = [];
-        let tempGifts = [];
-        let selectedCustomGiftTab = 0;
+        // ==================== 8. BẢNG TÙY CHỈNH & TẠO LINK CHIA SẺ ====================
+        let draftGifts = [];
+        let draftPhotos = [];
+        let activeEditGiftTab = 0;
 
         function openCustomizeModal() {
-            tempPhotos = [...appConfig.photos];
-            tempGifts = JSON.parse(JSON.stringify(appConfig.gifts));
-            selectedCustomGiftTab = 0;
+            draftGifts = JSON.parse(JSON.stringify(config.gifts));
+            draftPhotos = [...config.photos];
+            activeEditGiftTab = 0;
 
-            document.getElementById('custom-passcode').value = appConfig.passcode;
-            renderCustomGiftTabs();
-            loadSelectedGiftIntoInputs();
-            renderCustomPhotosGrid();
+            document.getElementById('input-passcode').value = config.passcode;
+            document.getElementById('input-hint').value = config.hint;
+            document.getElementById('input-lock-title').value = config.lockTitle;
+            document.getElementById('input-favorite-track').value = String(config.favoriteTrack || 0);
+            document.getElementById('input-autoplay-music').checked = config.autoplayMusic !== false;
+
+            renderGiftEditorTabs();
+            loadGiftTabInputs();
+            renderPhotoEditorGrid();
+            syncShareLinkPreview();
 
             const modal = document.getElementById('customize-modal');
             modal.classList.remove('hidden');
             modal.classList.add('flex');
-        }
-
-        function renderCustomGiftTabs() {
-            const container = document.getElementById('custom-gift-tabs');
-            container.innerHTML = '';
-            tempGifts.forEach((g, idx) => {
-                const btn = document.createElement('button');
-                btn.type = 'button';
-                const isActive = idx === selectedCustomGiftTab;
-                btn.className = isActive
-                    ? 'py-1.5 px-2 rounded-xl text-xs font-bold bg-gradient-to-r from-rose-600 to-amber-500 text-white shadow'
-                    : 'py-1.5 px-2 rounded-xl text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-300 border border-white/10';
-                btn.textContent = `Hộp ${idx + 1}`;
-                btn.onclick = () => {
-                    selectedCustomGiftTab = idx;
-                    renderCustomGiftTabs();
-                    loadSelectedGiftIntoInputs();
-                };
-                container.appendChild(btn);
-            });
-        }
-
-        function loadSelectedGiftIntoInputs() {
-            const g = tempGifts[selectedCustomGiftTab];
-            document.getElementById('editing-gift-indicator').textContent = `Đang sửa: Hộp quà ${selectedCustomGiftTab + 1}/6`;
-            document.getElementById('editing-gift-color-badge').textContent = g.colorName;
-            document.getElementById('custom-gift-title').value = g.title;
-            document.getElementById('custom-gift-body').value = g.body;
-        }
-
-        function syncTempGiftField() {
-            tempGifts[selectedCustomGiftTab].title = document.getElementById('custom-gift-title').value;
-            tempGifts[selectedCustomGiftTab].body = document.getElementById('custom-gift-body').value;
         }
 
         function closeCustomizeModal() {
@@ -1732,108 +2130,252 @@
             modal.classList.remove('flex');
         }
 
-        function renderCustomPhotosGrid() {
-            const grid = document.getElementById('custom-photos-grid');
-            grid.innerHTML = '';
-            const labels = [
-                'Ảnh màn hình khóa',
-                'Ảnh cây thông 1',
-                'Ảnh cây thông 2',
-                'Ảnh cây thông 3',
-                'Ảnh cây thông 4',
-                'Ảnh cây thông 5',
-                'Ảnh cây thông 6'
-            ];
+        function renderGiftEditorTabs() {
+            const wrap = document.getElementById('gift-editor-tabs');
+            wrap.innerHTML = '';
+            for (let i = 0; i < 6; i++) {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                const isActive = i === activeEditGiftTab;
+                btn.className = isActive
+                    ? 'py-1.5 rounded-xl text-xs font-bold bg-amber-400/25 text-amber-200 border border-amber-300/50'
+                    : 'py-1.5 rounded-xl text-xs font-medium bg-white/5 text-slate-300 border border-white/10 hover:bg-white/10';
+                btn.textContent = `Hộp ${i + 1}`;
+                btn.onclick = () => {
+                    activeEditGiftTab = i;
+                    renderGiftEditorTabs();
+                    loadGiftTabInputs();
+                };
+                wrap.appendChild(btn);
+            }
+        }
 
-            tempPhotos.forEach((src, idx) => {
-                const item = document.createElement('div');
-                item.className = 'relative group bg-slate-800 rounded-xl p-2 border border-white/10 flex flex-col items-center';
-                item.innerHTML = `
-                    <div class="w-full aspect-square rounded-lg overflow-hidden mb-1.5 bg-slate-900">
-                        <img src="${src}" class="w-full h-full object-cover">
+        function loadGiftTabInputs() {
+            const item = draftGifts[activeEditGiftTab];
+            document.getElementById('gift-editor-label').textContent = `Đang chỉnh: Hộp quà ${activeEditGiftTab + 1}/6`;
+            document.getElementById('gift-editor-theme').textContent = item.theme || '';
+            document.getElementById('input-gift-title').value = item.title || '';
+            document.getElementById('input-gift-body').value = item.body || '';
+        }
+
+        function onGiftInputChange() {
+            draftGifts[activeEditGiftTab].title = document.getElementById('input-gift-title').value;
+            draftGifts[activeEditGiftTab].body = document.getElementById('input-gift-body').value;
+            syncShareLinkPreview();
+        }
+
+        function collectDraftConfig() {
+            const rawPin = document.getElementById('input-passcode').value.replace(/\D/g, '');
+            const validPin = rawPin.length === 4 ? rawPin : config.passcode;
+            const favTrack = Number(document.getElementById('input-favorite-track')?.value ?? config.favoriteTrack ?? 0);
+            const autoPlay = document.getElementById('input-autoplay-music')?.checked ?? true;
+            return {
+                passcode: validPin,
+                hint: document.getElementById('input-hint').value.trim() || DEFAULT_CONFIG.hint,
+                lockTitle: document.getElementById('input-lock-title').value.trim() || DEFAULT_CONFIG.lockTitle,
+                favoriteTrack: Math.max(0, Math.min(3, favTrack)),
+                autoplayMusic: autoPlay,
+                musicVolume: musicVolume,
+                gifts: draftGifts.map((g, idx) => ({
+                    title: (g.title || '').trim() || DEFAULT_CONFIG.gifts[idx].title,
+                    theme: DEFAULT_CONFIG.gifts[idx].theme,
+                    body: (g.body || '').trim() || DEFAULT_CONFIG.gifts[idx].body
+                })),
+                photos: [...draftPhotos],
+                captions: [...DEFAULT_CONFIG.captions]
+            };
+        }
+
+        function syncShareLinkPreview() {
+            const draft = collectDraftConfig();
+            const encoded = encodeShareConfig(draft);
+            const baseUrl = window.location.href.split('#')[0];
+            const fullUrl = `${baseUrl}#card=${encoded}`;
+
+            const input = document.getElementById('share-link-input');
+            const badge = document.getElementById('share-status-badge');
+            if (input) input.value = fullUrl;
+
+            if (badge) {
+                if (fullUrl.length > 7500) {
+                    badge.textContent = 'Link hơi dài (Dùng URL ảnh cho gọn)';
+                    badge.className = 'text-[10px] font-semibold px-2.5 py-0.5 rounded-full bg-amber-400/20 text-amber-200 border border-amber-300/30';
+                } else {
+                    badge.textContent = 'Link gọn • Sẵn sàng';
+                    badge.className = 'text-[10px] font-semibold px-2.5 py-0.5 rounded-full bg-emerald-400/20 text-emerald-200 border border-emerald-300/30';
+                }
+            }
+        }
+
+        function copyTextToClipboard(text) {
+            const input = document.getElementById('share-link-input');
+            if (input) {
+                input.value = text;
+                input.focus();
+                input.select();
+                input.setSelectionRange(0, 999999);
+                try {
+                    return document.execCommand('copy');
+                } catch (e) {}
+            }
+            return false;
+        }
+
+        function copyShareLink() {
+            syncShareLinkPreview();
+            const url = document.getElementById('share-link-input').value;
+            if (copyTextToClipboard(url)) {
+                showToast('Đã sao chép Link chia sẻ!');
+            } else {
+                showToast('Hãy chọn và sao chép link ở ô bên trên');
+            }
+        }
+
+        function renderPhotoEditorGrid() {
+            const grid = document.getElementById('photo-editor-grid');
+            grid.innerHTML = '';
+            const titles = ['Ảnh khóa', 'Ảnh 1', 'Ảnh 2', 'Ảnh 3', 'Ảnh 4', 'Ảnh 5', 'Ảnh 6'];
+
+            draftPhotos.forEach((src, idx) => {
+                const card = document.createElement('div');
+                card.className = 'rounded-2xl p-2 bg-white/5 border border-white/15 flex flex-col items-center';
+                card.innerHTML = `
+                    <div class="w-full aspect-square rounded-xl overflow-hidden bg-slate-900/70 mb-1.5">
+                        <img src="${src}" onerror="this.src='${DEFAULT_CONFIG.photos[idx]}'" class="w-full h-full object-cover">
                     </div>
-                    <span class="text-[11px] text-slate-300 truncate w-full text-center mb-1.5">${labels[idx]}</span>
-                    <label class="w-full text-center cursor-pointer bg-white/10 hover:bg-amber-500/80 text-white text-[11px] py-1 rounded-lg transition">
-                        Đổi ảnh
-                        <input type="file" accept="image/*" class="hidden" onchange="handlePhotoUpload(event, ${idx})">
-                    </label>
+                    <span class="text-[10px] font-medium text-slate-200 mb-1.5">${titles[idx]}</span>
+                    <div class="w-full grid grid-cols-2 gap-1">
+                        <label class="cursor-pointer text-center py-1 rounded-lg bg-white/10 hover:bg-white/20 text-[10px] text-amber-200 transition">
+                            Tệp
+                            <input type="file" accept="image/*" class="hidden" onchange="handleDraftPhotoFile(event, ${idx})">
+                        </label>
+                        <button type="button" onclick="toggleDraftPhotoUrl(${idx})" class="py-1 rounded-lg bg-white/10 hover:bg-white/20 text-[10px] text-sky-200 transition">
+                            URL
+                        </button>
+                    </div>
+                    <input id="draft-url-${idx}" type="url" placeholder="https://..."
+                        onchange="applyDraftPhotoUrl(${idx}, this.value)"
+                        class="hidden mt-1.5 w-full bg-slate-950/70 border border-sky-300/40 rounded-lg px-2 py-1 text-[10px] text-white focus:outline-none">
                 `;
-                grid.appendChild(item);
+                grid.appendChild(card);
             });
         }
 
-        function handlePhotoUpload(event, index) {
-            const file = event.target.files[0];
+        function toggleDraftPhotoUrl(idx) {
+            const el = document.getElementById(`draft-url-${idx}`);
+            if (!el) return;
+            el.classList.toggle('hidden');
+            if (!el.classList.contains('hidden')) el.focus();
+        }
+
+        function applyDraftPhotoUrl(idx, val) {
+            const clean = (val || '').trim();
+            if (!clean) return;
+            if (!/^https?:\/\//i.test(clean)) {
+                showToast('Link ảnh cần bắt đầu bằng http:// hoặc https://');
+                return;
+            }
+            draftPhotos[idx] = clean;
+            renderPhotoEditorGrid();
+            syncShareLinkPreview();
+            showToast('Đã cập nhật link ảnh');
+        }
+
+        function handleDraftPhotoFile(event, idx) {
+            const file = event.target.files && event.target.files[0];
             if (!file) return;
 
             const reader = new FileReader();
-            reader.onload = function(e) {
-                // Nén ảnh nhẹ qua canvas để lưu localStorage mượt mà không đầy bộ nhớ
+            reader.onload = (e) => {
                 const img = new Image();
-                img.onload = function() {
+                img.onload = () => {
                     const canvas = document.createElement('canvas');
-                    const maxDim = 512;
-                    let w = img.width, h = img.height;
-                    if (w > h && w > maxDim) { h *= maxDim / w; w = maxDim; }
-                    else if (h > maxDim) { w *= maxDim / h; h = maxDim; }
+                    const maxSize = 176;
+                    let w = img.width;
+                    let h = img.height;
+                    if (w > h && w > maxSize) {
+                        h = Math.round((h * maxSize) / w);
+                        w = maxSize;
+                    } else if (h >= w && h > maxSize) {
+                        w = Math.round((w * maxSize) / h);
+                        h = maxSize;
+                    }
                     canvas.width = w;
                     canvas.height = h;
-                    canvas.getContext('2d').drawImage(img, 0, 0, w, h);
-                    tempPhotos[index] = canvas.toDataURL('image/jpeg', 0.82);
-                    renderCustomPhotosGrid();
+                    const ctx = canvas.getContext('2d');
+                    ctx.drawImage(img, 0, 0, w, h);
+                    draftPhotos[idx] = canvas.toDataURL('image/jpeg', 0.62);
+                    renderPhotoEditorGrid();
+                    syncShareLinkPreview();
                 };
                 img.src = e.target.result;
             };
             reader.readAsDataURL(file);
         }
 
-        function saveCustomizations() {
-            const newCode = document.getElementById('custom-passcode').value.trim();
-            if (!/^\d{4}$/.test(newCode)) {
-                showToast('Mật khẩu phải gồm đúng 4 chữ số!');
+        function saveAndShareConfig() {
+            const rawPin = document.getElementById('input-passcode').value.replace(/\D/g, '');
+            if (rawPin.length !== 4) {
+                showToast('Mật khẩu cần đủ 4 chữ số!');
                 return;
             }
 
-            appConfig.passcode = newCode;
-            appConfig.gifts = tempGifts.map((g, i) => ({
-                title: g.title.trim() || DEFAULT_CONFIG.gifts[i].title,
-                colorName: g.colorName,
-                body: g.body.trim() || DEFAULT_CONFIG.gifts[i].body
-            }));
-            appConfig.photos = [...tempPhotos];
+            config = collectDraftConfig();
+            isFromShareUrl = false;
+            currentTrackIndex = config.favoriteTrack;
+            updateTrackUI();
 
-            try {
-                localStorage.setItem('merry_christmas_3d_config_v2', JSON.stringify(appConfig));
-            } catch (e) {
-                console.warn('Bộ nhớ đầy, chỉ áp dụng tạm thời trong phiên này.');
+            const encoded = encodeShareConfig(config);
+            if (encoded) {
+                try {
+                    window.history.replaceState(null, '', `#card=${encoded}`);
+                } catch (e) {}
             }
 
-            updateLockScreenUI();
-            refreshTreePhotos();
-            refreshGiftLabelsText();
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(config));
+            } catch (e) {}
+
+            refreshLockUI();
+            refreshGiftTagsUI();
+            if (sceneReady) {
+                rebuildTreePhotoMeshes();
+            }
+
+            syncShareLinkPreview();
+            const shareUrl = document.getElementById('share-link-input').value;
+            copyTextToClipboard(shareUrl);
             closeCustomizeModal();
-            showToast('Đã lưu & cập nhật cả 6 hộp quà! ✨');
+            showToast('Đã lưu & sao chép Link chia sẻ!');
         }
 
-        function resetToDefaults() {
-            appConfig = JSON.parse(JSON.stringify(DEFAULT_CONFIG));
-            localStorage.removeItem('merry_christmas_3d_config_v2');
-            openedGiftsSet.clear();
-            giftObjects.forEach(item => { item.targetOpen = 0; });
-            updateLockScreenUI();
-            refreshTreePhotos();
-            refreshGiftLabelsText();
+        function resetDefaultConfig() {
+            config = JSON.parse(JSON.stringify(DEFAULT_CONFIG));
+            isFromShareUrl = false;
+            openedGifts.clear();
+            giftItems.forEach(item => { item.targetOpen = 0; });
+            try {
+                localStorage.removeItem(STORAGE_KEY);
+                window.history.replaceState(null, '', window.location.pathname + window.location.search);
+            } catch (e) {}
+
+            refreshLockUI();
+            refreshGiftTagsUI();
+            if (sceneReady) {
+                rebuildTreePhotoMeshes();
+            }
             openCustomizeModal();
-            showToast('Đã khôi phục về mẫu mặc định!');
+            showToast('Đã khôi phục mặc định');
         }
 
-        // ==========================================
-        // KHỞI CHẠY KHI TẢI XONG TRANG
-        // ==========================================
-        window.onload = function() {
-            updateLockScreenUI();
-            initLockSnow();
-        };
+        // ==================== 9. KHỞI TẠO ====================
+        window.addEventListener('DOMContentLoaded', () => {
+            refreshLockUI();
+            updatePinDots();
+            currentTrackIndex = typeof config.favoriteTrack === 'number' ? config.favoriteTrack : 0;
+            musicVolume = typeof config.musicVolume === 'number' ? config.musicVolume : 0.65;
+            updateTrackUI();
+        });
     </script>
 </body>
 </html>
