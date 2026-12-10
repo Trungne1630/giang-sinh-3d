@@ -938,33 +938,9 @@
                 return fromHash;
             }
             try {
-                const saved = localStorage.getItem(STORAGE_KEY);
-                if (saved) {
-                    const parsed = JSON.parse(saved);
-                    return {
-                        passcode: parsed.passcode || DEFAULT_CONFIG.passcode,
-                        hint: parsed.hint || DEFAULT_CONFIG.hint,
-                        lockTitle: parsed.lockTitle || DEFAULT_CONFIG.lockTitle,
-                        treePalette: TREE_PALETTES[parsed.treePalette] ? parsed.treePalette : DEFAULT_CONFIG.treePalette,
-                        favoriteTrack: typeof parsed.favoriteTrack === 'number' ? Math.max(0, Math.min(6, parsed.favoriteTrack)) : 0,
-                        autoplayMusic: typeof parsed.autoplayMusic === 'boolean' ? parsed.autoplayMusic : true,
-                        musicVolume: typeof parsed.musicVolume === 'number' ? Math.max(0, Math.min(1, parsed.musicVolume)) : 0.65,
-                        gifts: Array.isArray(parsed.gifts) && parsed.gifts.length === 6
-                            ? parsed.gifts.map((g, i) => ({
-                                title: g.title || DEFAULT_CONFIG.gifts[i].title,
-                                theme: DEFAULT_CONFIG.gifts[i].theme,
-                                body: g.body || DEFAULT_CONFIG.gifts[i].body
-                            }))
-                            : JSON.parse(JSON.stringify(DEFAULT_CONFIG.gifts)),
-                        photos: Array.isArray(parsed.photos) && parsed.photos.length === 7
-                            ? parsed.photos.map((p, i) => p || DEFAULT_CONFIG.photos[i])
-                            : [...DEFAULT_CONFIG.photos],
-                        captions: [...DEFAULT_CONFIG.captions]
-                    };
-                }
-            } catch (err) {
-                console.warn('Storage load error:', err);
-            }
+                localStorage.removeItem(STORAGE_KEY);
+            } catch (err) {}
+            isFromShareUrl = false;
             return JSON.parse(JSON.stringify(DEFAULT_CONFIG));
         }
 
@@ -1010,10 +986,6 @@
                     window.history.replaceState(null, '', `#card=${encoded}`);
                 } catch (e) {}
             }
-
-            try {
-                localStorage.setItem(STORAGE_KEY, JSON.stringify(config));
-            } catch (e) {}
 
             refreshLockUI();
             if (document.getElementById('photo-editor-grid') && !document.getElementById('customize-modal').classList.contains('hidden')) {
@@ -1150,6 +1122,31 @@
 
             if (musicPlaying) {
                 stopMusicPlayback(false);
+            }
+
+            // Đặt lại hoàn toàn trạng thái như người mới mở web
+            config = JSON.parse(JSON.stringify(DEFAULT_CONFIG));
+            draftTreePalette = DEFAULT_CONFIG.treePalette;
+            isFromShareUrl = false;
+            openedGifts.clear();
+            currentGiftIdx = 0;
+            currentTrackIndex = config.favoriteTrack;
+            musicVolume = config.musicVolume;
+            giftItems.forEach(item => {
+                item.targetOpen = 0;
+            });
+
+            try {
+                localStorage.removeItem(STORAGE_KEY);
+                window.history.replaceState(null, '', window.location.pathname + window.location.search);
+            } catch (e) {}
+
+            refreshLockUI();
+            refreshGiftTagsUI();
+            updateTrackUI();
+            if (sceneReady) {
+                buildChristmasTree();
+                rebuildTreePhotoMeshes();
             }
 
             enteredPin = '';
@@ -2685,10 +2682,6 @@
                 } catch (e) {}
             }
 
-            try {
-                localStorage.setItem(STORAGE_KEY, JSON.stringify(config));
-            } catch (e) {}
-
             refreshLockUI();
             refreshGiftTagsUI();
             if (sceneReady) {
@@ -2726,7 +2719,14 @@
 
         // ==================== 9. KHỞI TẠO ====================
         window.addEventListener('DOMContentLoaded', () => {
+            try {
+                localStorage.removeItem(STORAGE_KEY);
+            } catch (e) {}
+            config = loadAppConfig();
+            openedGifts.clear();
+            currentGiftIdx = 0;
             refreshLockUI();
+            refreshGiftTagsUI();
             updatePinDots();
             currentTrackIndex = typeof config.favoriteTrack === 'number' ? config.favoriteTrack : 0;
             musicVolume = typeof config.musicVolume === 'number' ? config.musicVolume : 0.65;
