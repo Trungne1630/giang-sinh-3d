@@ -607,6 +607,15 @@
                     </label>
                 </div>
 
+                <!-- 1b. Bảng màu chỉnh sửa cây thông 3D -->
+                <div class="space-y-2.5">
+                    <div class="flex items-center justify-between">
+                        <p class="text-xs font-bold uppercase tracking-wider text-amber-300">Bảng màu cây thông 3D</p>
+                        <span id="tree-palette-active-name" class="text-[11px] font-semibold text-amber-200">Xanh đậm</span>
+                    </div>
+                    <div id="tree-palette-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-2"></div>
+                </div>
+
                 <!-- 2. Lời chúc 6 hộp quà -->
                 <div class="space-y-3">
                     <p class="text-xs font-bold uppercase tracking-wider text-rose-300">2. Lời chúc riêng cho 6 hộp quà</p>
@@ -674,6 +683,7 @@
             passcode: '0000',
             hint: 'Gợi ý: Mật khẩu mặc định là 0000',
             lockTitle: 'Quà Giáng Sinh',
+            treePalette: 'deep-green',
             favoriteTrack: 0,
             autoplayMusic: true,
             musicVolume: 0.65,
@@ -735,6 +745,75 @@
         let openedGifts = new Set();
         let currentGiftIdx = 0;
 
+        // Các bảng màu cho cây thông Noel 3D
+        const TREE_PALETTES = {
+            'deep-green': {
+                name: 'Xanh đậm',
+                badge: 'Truyền thống',
+                swatches: ['#032617', '#063823', '#094e33'],
+                tiers: [0x032617, 0x042c1b, 0x05321f, 0x063823, 0x073f28, 0x08462d, 0x094e33],
+                emissive: 0x01140b,
+                ribbon: 0xfcd34d,
+                starColor: 0xfef08a,
+                starEmissive: 0xf59e0b
+            },
+            'emerald-pine': {
+                name: 'Xanh thông rừng',
+                badge: 'Tươi mát',
+                swatches: ['#064e3b', '#059669', '#34d399'],
+                tiers: [0x04382a, 0x064736, 0x065642, 0x05664e, 0x047857, 0x058a65, 0x109c72],
+                emissive: 0x022c22,
+                ribbon: 0xfde047,
+                starColor: 0xfef08a,
+                starEmissive: 0xeab308
+            },
+            'frost-teal': {
+                name: 'Xanh băng giá',
+                badge: 'Mùa đông',
+                swatches: ['#0c4a6e', '#0284c7', '#67e8f9'],
+                tiers: [0x082f49, 0x0c3d5e, 0x0e4c75, 0x0f5d8d, 0x0d6ea6, 0x0c80bf, 0x1693d6],
+                emissive: 0x041e30,
+                ribbon: 0xe0f2fe,
+                starColor: 0xf0f9ff,
+                starEmissive: 0x38bdf8
+            },
+            'snow-crystal': {
+                name: 'Trắng tuyết',
+                badge: 'Pha lê',
+                swatches: ['#cbd5e1', '#e2e8f0', '#ffffff'],
+                tiers: [0x94a3b8, 0xa8b5c7, 0xbcc7d6, 0xcbd5e1, 0xdbe3ee, 0xe8eef6, 0xf8fafc],
+                emissive: 0x1e293b,
+                ribbon: 0xf43f5e,
+                starColor: 0xfef08a,
+                starEmissive: 0xf59e0b
+            },
+            'royal-gold': {
+                name: 'Vàng kim',
+                badge: 'Lộng lẫy',
+                swatches: ['#78350f', '#d97706', '#fde047'],
+                tiers: [0x5c2609, 0x71300c, 0x883b0f, 0x9e4712, 0xb45309, 0xc9620e, 0xd97706],
+                emissive: 0x291103,
+                ribbon: 0xfef9c3,
+                starColor: 0xffffff,
+                starEmissive: 0xfbbf24
+            },
+            'berry-blush': {
+                name: 'Hồng mộng mơ',
+                badge: 'Ngọt ngào',
+                swatches: ['#831843', '#db2777', '#f9a8d4'],
+                tiers: [0x5c1130, 0x70153b, 0x851946, 0x9d1d54, 0xb52263, 0xc92a70, 0xdb2777],
+                emissive: 0x2b0716,
+                ribbon: 0xfde68a,
+                starColor: 0xfef08a,
+                starEmissive: 0xf472b6
+            }
+        };
+
+        function getActiveTreePalette() {
+            const key = (config && config.treePalette) || DEFAULT_CONFIG.treePalette;
+            return TREE_PALETTES[key] || TREE_PALETTES[DEFAULT_CONFIG.treePalette];
+        }
+
         // ==================== 2. NÉN / GIẢI MÃ LINK CHIA SẺ ====================
         function encodeShareConfig(cfg) {
             try {
@@ -745,6 +824,7 @@
                     p: cfg.passcode,
                     h: cfg.hint,
                     t: cfg.lockTitle,
+                    tp: cfg.treePalette || DEFAULT_CONFIG.treePalette,
                     ft: typeof cfg.favoriteTrack === 'number' ? cfg.favoriteTrack : 0,
                     am: cfg.autoplayMusic !== false ? 1 : 0,
                     mv: typeof cfg.musicVolume === 'number' ? Math.round(cfg.musicVolume * 100) : 65,
@@ -790,6 +870,7 @@
                     passcode: String(data.p).replace(/\D/g, '').slice(0, 4).padEnd(4, '0'),
                     hint: data.h || DEFAULT_CONFIG.hint,
                     lockTitle: data.t || DEFAULT_CONFIG.lockTitle,
+                    treePalette: TREE_PALETTES[data.tp] ? data.tp : DEFAULT_CONFIG.treePalette,
                     favoriteTrack: parsedTrack,
                     autoplayMusic: data.am === 0 ? false : true,
                     musicVolume: parsedVol,
@@ -827,6 +908,7 @@
                         passcode: parsed.passcode || DEFAULT_CONFIG.passcode,
                         hint: parsed.hint || DEFAULT_CONFIG.hint,
                         lockTitle: parsed.lockTitle || DEFAULT_CONFIG.lockTitle,
+                        treePalette: TREE_PALETTES[parsed.treePalette] ? parsed.treePalette : DEFAULT_CONFIG.treePalette,
                         favoriteTrack: typeof parsed.favoriteTrack === 'number' ? Math.max(0, Math.min(3, parsed.favoriteTrack)) : 0,
                         autoplayMusic: typeof parsed.autoplayMusic === 'boolean' ? parsed.autoplayMusic : true,
                         musicVolume: typeof parsed.musicVolume === 'number' ? Math.max(0, Math.min(1, parsed.musicVolume)) : 0.65,
@@ -1461,6 +1543,7 @@
                 treeGroup.remove(treeGroup.children[0]);
             }
             garlandBulbs = [];
+            const palette = getActiveTreePalette();
 
             // Thân cây có vân vỏ gỗ ấm
             const trunk = new THREE.Mesh(
@@ -1478,8 +1561,8 @@
             baseSnow.position.y = -0.14;
             treeGroup.add(baseSnow);
 
-            // 7 tầng tán lá xanh tươi tắn, xòe nhiều lớp + tạo độ nhấp nhô tự nhiên cho từng đỉnh tán
-            const tierPalette = [0x0f7646, 0x138850, 0x169a5a, 0x19ab64, 0x1dbd6e, 0x22cf78, 0x29de82];
+            // 7 tầng tán lá theo bảng màu đã chọn, xòe nhiều lớp + độ nhấp nhô tự nhiên
+            const tierPalette = palette.tiers;
             const tiers = [
                 { r: 2.08, h: 1.25, y: 0.92, segs: 28, wobble: 0.11 },
                 { r: 1.82, h: 1.15, y: 1.48, segs: 26, wobble: 0.10 },
@@ -1514,8 +1597,10 @@
 
                 const mat = new THREE.MeshStandardMaterial({
                     color: tierPalette[tIdx % tierPalette.length],
-                    roughness: 0.62,
-                    metalness: 0.06,
+                    emissive: palette.emissive,
+                    emissiveIntensity: 0.28,
+                    roughness: 0.76,
+                    metalness: 0.05,
                     flatShading: false
                 });
 
@@ -1527,13 +1612,13 @@
                 // Viền tuyết mỏng lấp lánh trên một số mép tán lá
                 if (tIdx % 2 === 1) {
                     const frostRing = new THREE.Mesh(
-                        new THREE.TorusGeometry(t.r * 0.74, 0.026, 8, 28),
+                        new THREE.TorusGeometry(t.r * 0.74, 0.024, 8, 28),
                         new THREE.MeshStandardMaterial({
                             color: 0xe0f2fe,
                             roughness: 0.45,
                             metalness: 0.1,
                             transparent: true,
-                            opacity: 0.65
+                            opacity: 0.58
                         })
                     );
                     frostRing.rotation.x = Math.PI / 2 - 0.28;
@@ -1557,32 +1642,33 @@
             const tinselMesh = new THREE.Mesh(
                 new THREE.TubeGeometry(ribbonCurve, 110, 0.032, 8, false),
                 new THREE.MeshStandardMaterial({
-                    color: 0xfcd34d,
-                    emissive: 0xd97706,
-                    emissiveIntensity: 0.25,
+                    color: palette.ribbon,
+                    emissive: palette.starEmissive,
+                    emissiveIntensity: 0.22,
                     roughness: 0.25,
                     metalness: 0.75
                 })
             );
             treeGroup.add(tinselMesh);
-            // Quả châu bóng & dây đèn nháy nhiều màu rực rỡ trên tán cây
-            const ornamentColors = [0xff2e55, 0xffd12e, 0x22d3ee, 0xffea38, 0xff5ca8, 0x4ade80, 0xfb923c];
-            for (let i = 0; i < 64; i++) {
-                const progress = i / 64;
-                const y = 0.65 + progress * 3.2;
-                const radius = (1.84 * (1 - progress * 0.76)) + 0.05;
+
+            // Quả châu bóng & dây đèn nháy ấm áp trên nền cây xanh đậm
+            const ornamentColors = [0xff2e55, 0xffd12e, 0x38bdf8, 0xfef08a, 0xfb7185, 0xfbbf24, 0xa5f3fc];
+            for (let i = 0; i < 72; i++) {
+                const progress = i / 72;
+                const y = 0.62 + progress * 3.26;
+                const radius = (1.86 * (1 - progress * 0.77)) + 0.055;
                 const angle = i * 2.39996;
                 const colorHex = ornamentColors[i % ornamentColors.length];
-                const isBigOrnament = i % 4 === 0;
+                const isBigOrnament = i % 5 === 0;
 
                 const bulb = new THREE.Mesh(
-                    new THREE.SphereGeometry(isBigOrnament ? 0.092 : 0.068, 14, 14),
+                    new THREE.SphereGeometry(isBigOrnament ? 0.088 : 0.062, 14, 14),
                     new THREE.MeshStandardMaterial({
                         color: colorHex,
                         emissive: colorHex,
-                        emissiveIntensity: isBigOrnament ? 0.35 : 1.15,
-                        roughness: isBigOrnament ? 0.2 : 0.12,
-                        metalness: isBigOrnament ? 0.65 : 0.2
+                        emissiveIntensity: isBigOrnament ? 0.32 : 1.35,
+                        roughness: isBigOrnament ? 0.22 : 0.12,
+                        metalness: isBigOrnament ? 0.6 : 0.15
                     })
                 );
                 bulb.position.set(Math.cos(angle) * radius, y, Math.sin(angle) * radius);
@@ -1591,9 +1677,9 @@
                 if (!isBigOrnament) {
                     garlandBulbs.push({
                         mesh: bulb,
-                        phase: i * 0.65,
-                        speed: 3.4 + (i % 5) * 0.75,
-                        baseIntensity: 1.25
+                        phase: i * 0.52,
+                        speed: 3.1 + (i % 4) * 0.55,
+                        baseIntensity: 1.45
                     });
                 }
             }
@@ -1626,8 +1712,8 @@
             starMesh = new THREE.Mesh(
                 starGeo,
                 new THREE.MeshStandardMaterial({
-                    color: 0xfef08a,
-                    emissive: 0xf59e0b,
+                    color: palette.starColor,
+                    emissive: palette.starEmissive,
                     emissiveIntensity: 0.85,
                     roughness: 0.18,
                     metalness: 0.75
@@ -1963,13 +2049,15 @@
 
             if (starMesh) {
                 starMesh.rotation.y += 0.022;
-            // Đèn nháy trên cây thông nhấp nháy sống động theo từng nhịp
+            }
+            // Đèn nháy trên cây thông nhấp nháy mịn màng, rực rỡ trên nền xanh đậm
             garlandBulbs.forEach(item => {
-                const wave = Math.sin(nowSec * (item.speed || 4.0) + item.phase);
-                const blink = wave > 0.25 ? 1.45 : (wave > -0.35 ? 0.55 : 0.08);
-                item.mesh.material.emissiveIntensity = item.baseIntensity * blink;
-                const scaleFactor = wave > 0.25 ? 1.22 : 0.92;
-                item.mesh.scale.setScalar(scaleFactor);
+                const wave = Math.sin(nowSec * (item.speed || 3.4) + item.phase);
+                const normalized = (wave + 1) * 0.5; // 0 -> 1
+                const glowCurve = Math.pow(normalized, 1.65);
+                const intensity = 0.14 + glowCurve * 1.95;
+                item.mesh.material.emissiveIntensity = (item.baseIntensity * 0.72) * intensity;
+                item.mesh.scale.setScalar(0.86 + glowCurve * 0.38);
             });
 
             // Mở nắp mượt mà cho các hộp quà đã mở
@@ -2101,11 +2189,53 @@
         // ==================== 8. BẢNG TÙY CHỈNH & TẠO LINK CHIA SẺ ====================
         let draftGifts = [];
         let draftPhotos = [];
+        let draftTreePalette = DEFAULT_CONFIG.treePalette;
         let activeEditGiftTab = 0;
+
+        function renderTreePaletteGrid() {
+            const grid = document.getElementById('tree-palette-grid');
+            const activeLabel = document.getElementById('tree-palette-active-name');
+            if (!grid) return;
+
+            const currentObj = TREE_PALETTES[draftTreePalette] || TREE_PALETTES[DEFAULT_CONFIG.treePalette];
+            if (activeLabel) activeLabel.textContent = currentObj.name;
+
+            grid.innerHTML = '';
+            Object.entries(TREE_PALETTES).forEach(([key, pal]) => {
+                const selected = key === draftTreePalette;
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = selected
+                    ? 'p-2.5 rounded-2xl bg-amber-400/20 border border-amber-300/65 text-left transition flex items-center justify-between gap-2'
+                    : 'p-2.5 rounded-2xl bg-white/5 hover:bg-white/10 border border-white/15 text-left transition flex items-center justify-between gap-2';
+
+                const dotsHtml = pal.swatches
+                    .map(hex => `<span class="w-3.5 h-3.5 rounded-full border border-white/40 shrink-0" style="background:${hex}"></span>`)
+                    .join('');
+
+                btn.innerHTML = `
+                    <div class="min-w-0">
+                        <div class="text-xs font-semibold text-white truncate">${pal.name}</div>
+                        <div class="text-[10px] text-slate-300/75 truncate">${pal.badge}</div>
+                    </div>
+                    <div class="flex items-center -space-x-1 shrink-0">${dotsHtml}</div>
+                `;
+
+                btn.onclick = () => {
+                    draftTreePalette = key;
+                    renderTreePaletteGrid();
+                    syncShareLinkPreview();
+                    playTone(640, 0.06, 'sine', 0.035);
+                };
+
+                grid.appendChild(btn);
+            });
+        }
 
         function openCustomizeModal() {
             draftGifts = JSON.parse(JSON.stringify(config.gifts));
             draftPhotos = [...config.photos];
+            draftTreePalette = TREE_PALETTES[config.treePalette] ? config.treePalette : DEFAULT_CONFIG.treePalette;
             activeEditGiftTab = 0;
 
             document.getElementById('input-passcode').value = config.passcode;
@@ -2114,6 +2244,7 @@
             document.getElementById('input-favorite-track').value = String(config.favoriteTrack || 0);
             document.getElementById('input-autoplay-music').checked = config.autoplayMusic !== false;
 
+            renderTreePaletteGrid();
             renderGiftEditorTabs();
             loadGiftTabInputs();
             renderPhotoEditorGrid();
@@ -2173,6 +2304,7 @@
                 passcode: validPin,
                 hint: document.getElementById('input-hint').value.trim() || DEFAULT_CONFIG.hint,
                 lockTitle: document.getElementById('input-lock-title').value.trim() || DEFAULT_CONFIG.lockTitle,
+                treePalette: TREE_PALETTES[draftTreePalette] ? draftTreePalette : DEFAULT_CONFIG.treePalette,
                 favoriteTrack: Math.max(0, Math.min(3, favTrack)),
                 autoplayMusic: autoPlay,
                 musicVolume: musicVolume,
@@ -2339,6 +2471,7 @@
             refreshLockUI();
             refreshGiftTagsUI();
             if (sceneReady) {
+                buildChristmasTree();
                 rebuildTreePhotoMeshes();
             }
 
@@ -2351,6 +2484,7 @@
 
         function resetDefaultConfig() {
             config = JSON.parse(JSON.stringify(DEFAULT_CONFIG));
+            draftTreePalette = DEFAULT_CONFIG.treePalette;
             isFromShareUrl = false;
             openedGifts.clear();
             giftItems.forEach(item => { item.targetOpen = 0; });
@@ -2362,6 +2496,7 @@
             refreshLockUI();
             refreshGiftTagsUI();
             if (sceneReady) {
+                buildChristmasTree();
                 rebuildTreePhotoMeshes();
             }
             openCustomizeModal();
